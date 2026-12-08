@@ -1,0 +1,306 @@
+---
+import type { BusinessOrder, OrderStatus } from '../../data/demoOrders';
+
+interface Props {
+  initialOrders: BusinessOrder[];
+  storeSlug?: string;
+  currencySymbol?: string;
+}
+
+const {
+  initialOrders,
+  storeSlug = 'default',
+  currencySymbol = '$',
+} = Astro.props;
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  pendiente: 'Pendiente',
+  pagado: 'Pagado',
+  en_camino: 'En camino',
+  entregado: 'Entregado',
+  cancelado: 'Cancelado',
+};
+
+const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
+  pendiente: 'bg-amber-50 text-amber-800 border-amber-200',
+  pagado: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  en_camino: 'bg-sky-50 text-sky-800 border-sky-200',
+  entregado: 'bg-slate-100 text-slate-700 border-slate-200',
+  cancelado: 'bg-rose-50 text-rose-800 border-rose-200',
+};
+
+const FILTER_KEYS: Array<'todos' | OrderStatus> = [
+  'todos',
+  'pendiente',
+  'pagado',
+  'en_camino',
+  'entregado',
+  'cancelado',
+];
+---
+
+<section
+  id="orders-panel"
+  data-orders={JSON.stringify(initialOrders)}
+  data-store-slug={storeSlug}
+  data-currency={currencySymbol}
+  class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">Control de pedidos</h2>
+      <p class="text-xs text-slate-500">
+        Filtra órdenes, actualiza estados y registra el número de guía o entrega.
+      </p>
+    </div>
+
+    <div id="orders-filter-bar" class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar pedidos por estado">
+      {FILTER_KEYS.map((key, idx) => (
+        <button
+          type="button"
+          data-filter={key}
+          class:list={[
+            'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition',
+            idx === 0
+              ? 'bg-slate-900 text-white'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+          ]}
+        >
+          {key === 'todos' ? 'Todos' : STATUS_LABELS[key]}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div id="orders-list" class="divide-y divide-slate-100">
+    {initialOrders.map((order) => (
+      <article
+        data-order-row
+        data-order-id={order.id}
+        data-status={order.status}
+        class="flex flex-col gap-4 py-4 first:pt-2 last:pb-2 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold text-slate-900 tabular-nums">
+              #{order.orderNumber}
+            </span>
+            <span class="text-sm font-semibold text-slate-800">
+              {order.customerName}
+            </span>
+            <span
+              data-status-badge
+              class:list={[
+                'rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+                STATUS_BADGE_CLASSES[order.status],
+              ]}
+            >
+              {STATUS_LABELS[order.status]}
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-500">
+            {order.createdAt} · {order.customerPhone} · {order.paymentMethod}
+          </p>
+
+          <p class="text-xs text-slate-600">
+            {order.deliveryType === 'envio'
+              ? `Envío (${order.deliveryZone ?? 'Zona'}) — ${order.address ?? 'Sin dirección'}`
+              : 'Retiro en punto o local'}
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <span class="text-sm font-bold text-slate-900 tabular-nums sm:mr-2">
+            {currencySymbol}{order.total.toFixed(2)}
+          </span>
+
+          <select
+            aria-label={`Estado del pedido ${order.orderNumber}`}
+            data-status-select
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
+          >
+            {(Object.keys(STATUS_LABELS) as OrderStatus[]).map((value) => (
+              <option value={value} selected={order.status === value}>
+                {STATUS_LABELS[value]}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            aria-label={`Número de guía del pedido ${order.orderNumber}`}
+            data-tracking-input
+            value={order.trackingCode ?? ''}
+            placeholder="N.° de guía o entrega"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none sm:w-44"
+          />
+
+          <button
+            type="button"
+            data-save-order
+            class="cursor-pointer rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-[0.99]"
+          >
+            Guardar
+          </button>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <p
+    id="orders-empty-state"
+    class="hidden py-8 text-center text-sm text-slate-500"
+  >
+    No hay pedidos en este estado por ahora.
+  </p>
+</section>
+
+<script>
+  import type { BusinessOrder, OrderStatus } from '../../data/demoOrders';
+
+  const LABELS: Record<OrderStatus, string> = {
+    pendiente: 'Pendiente',
+    pagado: 'Pagado',
+    en_camino: 'En camino',
+    entregado: 'Entregado',
+    cancelado: 'Cancelado',
+  };
+
+  const BADGES: Record<OrderStatus, string[]> = {
+    pendiente: ['bg-amber-50', 'text-amber-800', 'border-amber-200'],
+    pagado: ['bg-emerald-50', 'text-emerald-800', 'border-emerald-200'],
+    en_camino: ['bg-sky-50', 'text-sky-800', 'border-sky-200'],
+    entregado: ['bg-slate-100', 'text-slate-700', 'border-slate-200'],
+    cancelado: ['bg-rose-50', 'text-rose-800', 'border-rose-200'],
+  };
+
+  const ALL_BADGE_CLASSES = Object.values(BADGES).flat();
+
+  const panel = document.getElementById('orders-panel');
+  const emptyState = document.getElementById('orders-empty-state');
+  const storeSlug = panel?.getAttribute('data-store-slug') ?? 'default';
+  const storageKey = `saas_admin_orders_${storeSlug}`;
+
+  const rawInitial = panel?.getAttribute('data-orders');
+  let orders: BusinessOrder[] = rawInitial ? (JSON.parse(rawInitial) as BusinessOrder[]) : [];
+
+  try {
+    const savedRaw = window.localStorage.getItem(storageKey);
+    if (savedRaw) {
+      const parsedSaved = JSON.parse(savedRaw) as BusinessOrder[];
+      if (Array.isArray(parsedSaved) && parsedSaved.length > 0) {
+        orders = parsedSaved;
+      }
+    }
+  } catch {
+    // Si localStorage no está disponible, se mantienen los pedidos iniciales
+  }
+
+  let activeFilter: 'todos' | OrderStatus = 'todos';
+
+  function persistOrders() {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(orders));
+    } catch {
+      // Ignorar errores de cuota o modo privado restringido
+    }
+  }
+
+  function hydrateRowsFromState() {
+    const mapById = new Map(orders.map((item) => [item.id, item]));
+
+    document.querySelectorAll<HTMLElement>('[data-order-row]').forEach((row) => {
+      const orderId = row.getAttribute('data-order-id');
+      if (!orderId) return;
+      const order = mapById.get(orderId);
+      if (!order) return;
+
+      row.setAttribute('data-status', order.status);
+
+      const select = row.querySelector<HTMLSelectElement>('[data-status-select]');
+      const input = row.querySelector<HTMLInputElement>('[data-tracking-input]');
+      const badge = row.querySelector<HTMLElement>('[data-status-badge]');
+
+      if (select) select.value = order.status;
+      if (input) input.value = order.trackingCode ?? '';
+      if (badge) {
+        badge.textContent = LABELS[order.status];
+        badge.classList.remove(...ALL_BADGE_CLASSES);
+        badge.classList.add(...BADGES[order.status]);
+      }
+    });
+  }
+
+  function applyFilter() {
+    let visibleCount = 0;
+
+    document.querySelectorAll<HTMLElement>('[data-order-row]').forEach((row) => {
+      const status = row.getAttribute('data-status');
+      const visible = activeFilter === 'todos' || status === activeFilter;
+      row.classList.toggle('hidden', !visible);
+      if (visible) visibleCount += 1;
+    });
+
+    if (emptyState) {
+      emptyState.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+      const isSelected = btn.getAttribute('data-filter') === activeFilter;
+      btn.classList.toggle('bg-slate-900', isSelected);
+      btn.classList.toggle('text-white', isSelected);
+      btn.classList.toggle('bg-slate-100', !isSelected);
+      btn.classList.toggle('text-slate-600', !isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-filter') as 'todos' | OrderStatus | null;
+      if (!val) return;
+      activeFilter = val;
+      applyFilter();
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-order-row]').forEach((row) => {
+    const orderId = row.getAttribute('data-order-id');
+    const select = row.querySelector<HTMLSelectElement>('[data-status-select]');
+    const input = row.querySelector<HTMLInputElement>('[data-tracking-input]');
+    const badge = row.querySelector<HTMLElement>('[data-status-badge]');
+    const saveBtn = row.querySelector<HTMLButtonElement>('[data-save-order]');
+
+    saveBtn?.addEventListener('click', () => {
+      if (!orderId || !select) return;
+      const nextStatus = select.value as OrderStatus;
+      const nextTracking = input?.value.trim() ?? '';
+
+      row.setAttribute('data-status', nextStatus);
+
+      if (badge) {
+        badge.textContent = LABELS[nextStatus];
+        badge.classList.remove(...ALL_BADGE_CLASSES);
+        badge.classList.add(...BADGES[nextStatus]);
+      }
+
+      orders = orders.map((item) =>
+        item.id === orderId
+          ? { ...item, status: nextStatus, trackingCode: nextTracking }
+          : item
+      );
+
+      persistOrders();
+      applyFilter();
+
+      saveBtn.textContent = 'Guardado ✓';
+      window.setTimeout(() => {
+        saveBtn.textContent = 'Guardar';
+      }, 1500);
+    });
+  });
+
+  hydrateRowsFromState();
+  applyFilter();
+</script>
