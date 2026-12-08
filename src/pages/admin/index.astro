@@ -1,0 +1,44 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import OrdersPanel from '../../components/admin/OrdersPanel.astro';
+import { DEMO_ORDERS } from '../../data/demoOrders';
+import { DEMO_STORES } from '../../data/demoStore';
+
+const store = DEMO_STORES['costa-azul'];
+const totalOrders = DEMO_ORDERS.length;
+const pendingCount = DEMO_ORDERS.filter((o) => o.status === 'pendiente').length;
+const revenueTotal = DEMO_ORDERS
+  .filter((o) => o.status !== 'cancelado')
+  .reduce((sum, item) => sum + item.total, 0);
+---
+
+<AdminLayout
+  title={`Control de Negocio · ${store.name}`}
+  storeName={store.name}
+  storeSlug={store.slug}
+>
+  <section aria-label="Indicadores del negocio" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <p class="text-xs font-medium text-slate-500">Pedidos registrados</p>
+      <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{totalOrders}</p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <p class="text-xs font-medium text-slate-500">Pendientes de atender</p>
+      <p class="mt-1 text-2xl font-bold text-amber-700 tabular-nums">{pendingCount}</p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <p class="text-xs font-medium text-slate-500">Monto acumulado en órdenes</p>
+      <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+        {store.currencySymbol}{revenueTotal.toFixed(2)}
+      </p>
+    </div>
+  </section>
+
+  <OrdersPanel
+    initialOrders={DEMO_ORDERS}
+    storeSlug={store.slug}
+    currencySymbol={store.currencySymbol}
+  />
+</AdminLayout>
