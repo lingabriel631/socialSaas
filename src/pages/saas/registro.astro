@@ -1,0 +1,501 @@
+---
+import '../../styles/global.css';
+
+interface OptionItem {
+  value: string;
+  label: string;
+}
+
+const RUBROS: OptionItem[] = [
+  { value: 'moda-textiles', label: 'Moda, ropa y textiles' },
+  { value: 'artesanias-hogar', label: 'Artesanías y artículos para el hogar' },
+  { value: 'alimentos-bebidas', label: 'Alimentos y bebidas' },
+  { value: 'belleza-cuidado', label: 'Belleza, cuidado personal y aromas' },
+  { value: 'accesorios-regalos', label: 'Accesorios y regalos' },
+  { value: 'otro', label: 'Otro rubro' },
+];
+
+const VOLUMENES: OptionItem[] = [
+  { value: 'menos-50', label: 'Menos de 50 pedidos al mes' },
+  { value: '50-200', label: 'Entre 50 y 200 pedidos al mes' },
+  { value: 'mas-200', label: 'Más de 200 pedidos al mes' },
+];
+
+const CANALES: OptionItem[] = [
+  { value: 'Instagram', label: 'Instagram' },
+  { value: 'Facebook', label: 'Facebook' },
+  { value: 'WhatsApp', label: 'WhatsApp' },
+  { value: 'TikTok', label: 'TikTok' },
+];
+
+const METODOS_PAGO: OptionItem[] = [
+  { value: 'Transferencia bancaria', label: 'Transferencia bancaria' },
+  { value: 'Link de pago', label: 'Link de pago' },
+  { value: 'Pago contra entrega', label: 'Pago contra entrega' },
+];
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crear cuenta · TuTienda.app</title>
+  </head>
+  <body class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200">
+    <div class="mx-auto w-full max-w-xl px-5 py-10 sm:py-12">
+      <!-- Encabezado con logotipo oficial TuTienda.app -->
+      <header class="flex flex-col items-center text-center">
+        <a
+          href="/"
+          aria-label="Inicio de TuTienda.app"
+          class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl"
+        >
+          TuTienda<span class="text-slate-400">.app</span>
+        </a>
+
+        <h1 class="mt-6 text-2xl font-bold tracking-tight text-slate-950">
+          Crea la cuenta de tu negocio
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-600">
+          Cuéntanos sobre tu comercio para preparar tu enlace de tienda y tu panel.
+        </p>
+      </header>
+
+      <!-- Formulario de registro -->
+      <form id="register-business-form" class="mt-8 space-y-6" novalidate>
+        <!-- Bloque 1: Cuenta y enlace -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            1. Acceso y enlace de tienda
+          </h2>
+
+          <div>
+            <label for="business-name" class="block text-xs font-bold text-slate-800">
+              Nombre del negocio *
+            </label>
+            <input
+              id="business-name"
+              name="businessName"
+              type="text"
+              required
+              placeholder="Ej. Costa Azul"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="business-slug" class="block text-xs font-bold text-slate-800">
+              Identificador de enlace (slug) *
+            </label>
+            <input
+              id="business-slug"
+              name="slug"
+              type="text"
+              required
+              placeholder="costa-azul"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+            <p class="mt-1.5 text-xs text-slate-500">
+              Tu tienda será:
+              <span id="slug-preview" class="font-mono font-semibold text-slate-800">
+                /tienda/tu-negocio
+              </span>
+            </p>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="owner-email" class="block text-xs font-bold text-slate-800">
+                Correo de acceso *
+              </label>
+              <input
+                id="owner-email"
+                name="email"
+                type="email"
+                required
+                placeholder="hola@tunegocio.com"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="owner-password" class="block text-xs font-bold text-slate-800">
+                Contraseña *
+              </label>
+              <input
+                id="owner-password"
+                name="password"
+                type="password"
+                required
+                minlength="6"
+                placeholder="Mínimo 6 caracteres"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Bloque 2: Perfil para conocer al negocio -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            2. Perfil de tu negocio
+          </h2>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="business-category" class="block text-xs font-bold text-slate-800">
+                Rubro principal *
+              </label>
+              <select
+                id="business-category"
+                name="category"
+                required
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+              >
+                <option value="">Selecciona un rubro</option>
+                {RUBROS.map((rubro) => (
+                  <option value={rubro.value}>{rubro.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label for="monthly-volume" class="block text-xs font-bold text-slate-800">
+                Pedidos estimados al mes
+              </label>
+              <select
+                id="monthly-volume"
+                name="monthlyVolume"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+              >
+                {VOLUMENES.map((vol) => (
+                  <option value={vol.value}>{vol.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-bold text-slate-800">
+              ¿Dónde vendes actualmente?
+            </span>
+            <div class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {CANALES.map((canal) => (
+                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-slate-400">
+                  <input
+                    type="checkbox"
+                    name="channels"
+                    value={canal.value}
+                    class="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span>{canal.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label for="business-summary" class="block text-xs font-bold text-slate-800">
+              ¿Qué vendes y qué hace especial a tu negocio? *
+            </label>
+            <textarea
+              id="business-summary"
+              name="summary"
+              rows={3}
+              required
+              placeholder="Ej. Bolsos tejidos a mano y piezas inspiradas en la costa, con envíos a todo el país."
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            ></textarea>
+          </div>
+        </section>
+
+        <!-- Bloque 3: Entregas y métodos de cobro -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            3. WhatsApp, entregas y cobros
+          </h2>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="whatsapp-number" class="block text-xs font-bold text-slate-800">
+                WhatsApp para recibir pedidos *
+              </label>
+              <input
+                id="whatsapp-number"
+                name="whatsapp"
+                type="tel"
+                required
+                placeholder="Ej. +503 7000-0000"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="delivery-zones" class="block text-xs font-bold text-slate-800">
+                Zonas o cobertura de entrega *
+              </label>
+              <input
+                id="delivery-zones"
+                name="deliveryZones"
+                type="text"
+                required
+                placeholder="Ej. Santa Ana, San Salvador, envíos nacionales"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-bold text-slate-800">
+              Métodos de cobro que ofreces *
+            </span>
+            <div class="mt-2 grid gap-2.5 sm:grid-cols-3">
+              {METODOS_PAGO.map((metodo, index) => (
+                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-slate-400">
+                  <input
+                    type="checkbox"
+                    name="paymentMethods"
+                    value={metodo.value}
+                    checked={index === 0}
+                    class="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span>{metodo.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <!-- Mensaje de error si falta algún dato clave -->
+        <p
+          id="register-error"
+          role="alert"
+          class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
+        ></p>
+
+        <!-- Botones con el estilo de la portada -->
+        <div class="flex flex-col gap-3.5 pt-1">
+          <button
+            type="submit"
+            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
+          >
+            Crear cuenta
+          </button>
+
+          <a
+            href="/saas/login"
+            class="flex h-12 w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-white px-6 text-base font-bold text-slate-950 transition hover:bg-slate-50 active:scale-[0.99]"
+          >
+            Ya tengo cuenta · Iniciar sesión
+          </a>
+        </div>
+      </form>
+
+      <!-- Confirmación al registrar el negocio -->
+      <section
+        id="register-success"
+        class="mt-8 hidden space-y-5 rounded-2xl border border-slate-200 bg-white p-6 text-center"
+      >
+        <p class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+          Cuenta creada
+        </p>
+        <h2 id="success-business-name" class="text-2xl font-bold text-slate-950"></h2>
+        <p id="success-summary" class="text-sm text-slate-600"></p>
+
+        <div class="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
+          Enlace de tienda asignado:
+          <span id="success-slug-url" class="ml-1 font-mono font-bold text-slate-950"></span>
+        </div>
+
+        <div class="flex flex-col gap-3 pt-1">
+          <a
+            id="go-admin-link"
+            href="/admin"
+            class="flex h-12 w-full items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500"
+          >
+            Ir al panel de mi negocio
+          </a>
+
+          <a
+            id="go-store-link"
+            href="/tienda/costa-azul"
+            class="flex h-12 w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-white px-6 text-base font-bold text-slate-950 transition hover:bg-slate-50"
+          >
+            Ver mi enlace de tienda
+          </a>
+        </div>
+      </section>
+
+      <footer class="mt-8 text-center text-xs text-slate-500">
+        <a href="/" class="font-medium underline-offset-4 hover:text-slate-900 hover:underline">
+          ← Volver a la pantalla de bienvenida
+        </a>
+      </footer>
+    </div>
+
+    <script>
+      interface RegisteredBusinessProfile {
+        id: string;
+        name: string;
+        slug: string;
+        email: string;
+        category: string;
+        monthlyVolume: string;
+        channels: string[];
+        summary: string;
+        whatsapp: string;
+        deliveryZones: string;
+        paymentMethods: string[];
+        status: 'prueba';
+        createdAt: string;
+      }
+
+      const STORAGE_KEY = 'saas_custom_stores_v1';
+      const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+
+      const nameInput = document.getElementById('business-name') as HTMLInputElement | null;
+      const slugInput = document.getElementById('business-slug') as HTMLInputElement | null;
+      const slugPreview = document.getElementById('slug-preview');
+      const formEl = document.getElementById('register-business-form') as HTMLFormElement | null;
+      const errorEl = document.getElementById('register-error');
+      const successSection = document.getElementById('register-success');
+
+      let manualSlugEdited = false;
+
+      function toSlug(value: string): string {
+        return value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+
+      function updateSlugPreview(rawSlug: string) {
+        const clean = toSlug(rawSlug) || 'tu-negocio';
+        if (slugPreview) {
+          slugPreview.textContent = `/tienda/${clean}`;
+        }
+      }
+
+      nameInput?.addEventListener('input', () => {
+        if (manualSlugEdited || !slugInput) return;
+        const generated = toSlug(nameInput.value);
+        slugInput.value = generated;
+        updateSlugPreview(generated);
+      });
+
+      slugInput?.addEventListener('input', () => {
+        manualSlugEdited = slugInput.value.trim().length > 0;
+        const cleaned = toSlug(slugInput.value);
+        if (!manualSlugEdited && nameInput) {
+          slugInput.value = toSlug(nameInput.value);
+        }
+        updateSlugPreview(cleaned);
+      });
+
+      function readSavedBusinesses(): RegisteredBusinessProfile[] {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as RegisteredBusinessProfile[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function showError(message: string) {
+        if (!errorEl) return;
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+      }
+
+      function clearError() {
+        if (!errorEl) return;
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      }
+
+      formEl?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        clearError();
+
+        if (!formEl) return;
+        const data = new FormData(formEl);
+
+        const name = String(data.get('businessName') ?? '').trim();
+        const slug = toSlug(String(data.get('slug') ?? '') || name);
+        const email = String(data.get('email') ?? '').trim();
+        const password = String(data.get('password') ?? '');
+        const category = String(data.get('category') ?? '').trim();
+        const monthlyVolume = String(data.get('monthlyVolume') ?? 'menos-50');
+        const channels = data.getAll('channels').map((v) => String(v));
+        const summary = String(data.get('summary') ?? '').trim();
+        const whatsapp = String(data.get('whatsapp') ?? '').trim();
+        const deliveryZones = String(data.get('deliveryZones') ?? '').trim();
+        const paymentMethods = data.getAll('paymentMethods').map((v) => String(v));
+
+        if (!name || !slug || !email || password.length < 6 || !category || !summary || !whatsapp || !deliveryZones) {
+          showError('Por favor completa todos los campos obligatorios (y usa una contraseña de al menos 6 caracteres).');
+          return;
+        }
+
+        if (paymentMethods.length === 0) {
+          showError('Selecciona al menos un método de cobro para tu negocio.');
+          return;
+        }
+
+        const existing = readSavedBusinesses();
+        const duplicateSlug = existing.some((item) => item.slug === slug);
+        if (duplicateSlug) {
+          showError(`El enlace "/tienda/${slug}" ya está en uso. Escribe otro identificador.`);
+          return;
+        }
+
+        const newBusiness: RegisteredBusinessProfile = {
+          id: `biz-${Date.now()}`,
+          name,
+          slug,
+          email,
+          category,
+          monthlyVolume,
+          channels,
+          summary,
+          whatsapp,
+          deliveryZones,
+          paymentMethods,
+          status: 'prueba',
+          createdAt: new Date().toISOString(),
+        };
+
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...existing, newBusiness]));
+          window.localStorage.setItem(ACTIVE_STORE_KEY, slug);
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+
+        const nameOut = document.getElementById('success-business-name');
+        const summaryOut = document.getElementById('success-summary');
+        const slugOut = document.getElementById('success-slug-url');
+        const adminLink = document.getElementById('go-admin-link') as HTMLAnchorElement | null;
+        const storeLink = document.getElementById('go-store-link') as HTMLAnchorElement | null;
+
+        if (nameOut) nameOut.textContent = name;
+        if (summaryOut) {
+          summaryOut.textContent = `${summary} · Cobros: ${paymentMethods.join(', ')}.`;
+        }
+        if (slugOut) slugOut.textContent = `/tienda/${slug}`;
+        if (adminLink) adminLink.href = `/admin?tienda=${encodeURIComponent(slug)}`;
+        if (storeLink) storeLink.href = `/tienda/${encodeURIComponent(slug)}`;
+
+        formEl.classList.add('hidden');
+        successSection?.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    </script>
+  </body>
+</html>
