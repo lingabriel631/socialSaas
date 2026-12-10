@@ -207,18 +207,60 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
             </div>
           </div>
 
-          <div>
-            <label for="person-name" class="block text-xs font-bold text-slate-800">
-              Nombre *
-            </label>
-            <input
-              id="person-name"
-              name="personName"
-              type="text"
-              required
-              placeholder="Nombre completo o razón social"
-              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
-            />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="first-name" class="block text-xs font-bold text-slate-800">
+                Primer nombre *
+              </label>
+              <input
+                id="first-name"
+                name="firstName"
+                type="text"
+                required
+                placeholder="Ej. Ana"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="middle-name" class="block text-xs font-bold text-slate-800">
+                Segundo nombre
+              </label>
+              <input
+                id="middle-name"
+                name="middleName"
+                type="text"
+                placeholder="Ej. María"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="first-surname" class="block text-xs font-bold text-slate-800">
+                Primer apellido *
+              </label>
+              <input
+                id="first-surname"
+                name="firstSurname"
+                type="text"
+                required
+                placeholder="Ej. López"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="second-surname" class="block text-xs font-bold text-slate-800">
+                Segundo apellido
+              </label>
+              <input
+                id="second-surname"
+                name="secondSurname"
+                type="text"
+                placeholder="Ej. Rivas"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
           </div>
         </section>
 
@@ -345,21 +387,14 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
         ></p>
 
-        <!-- Botones principales -->
-        <div class="flex flex-col gap-3.5 pt-1">
+        <!-- Botón principal -->
+        <div class="pt-1">
           <button
             type="submit"
             class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
           >
             Crear cuenta
           </button>
-
-          <a
-            href="/saas/login"
-            class="flex h-12 w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-white px-6 text-base font-bold text-slate-950 transition hover:bg-slate-50 active:scale-[0.99]"
-          >
-            Ya tengo cuenta · Iniciar sesión
-          </a>
         </div>
       </form>
 
@@ -412,7 +447,11 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
         slug: string;
         email: string;
         personType: 'natural' | 'juridica';
-        personName: string;
+        firstName: string;
+        middleName: string;
+        firstSurname: string;
+        secondSurname: string;
+        fullName: string;
         isTaxpayer: 'si' | 'no';
         businessAddress: string;
         department: string;
@@ -546,7 +585,14 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
 
         const personType = String(data.get('personType') ?? '') as 'natural' | 'juridica' | '';
         const isTaxpayer = String(data.get('isTaxpayer') ?? '') as 'si' | 'no' | '';
-        const personName = String(data.get('personName') ?? '').trim();
+        const firstName = String(data.get('firstName') ?? '').trim();
+        const middleName = String(data.get('middleName') ?? '').trim();
+        const firstSurname = String(data.get('firstSurname') ?? '').trim();
+        const secondSurname = String(data.get('secondSurname') ?? '').trim();
+
+        const fullName = [firstName, middleName, firstSurname, secondSurname]
+          .filter(Boolean)
+          .join(' ');
 
         const businessAddress = String(data.get('businessAddress') ?? '').trim();
         const department = String(data.get('department') ?? '').trim();
@@ -564,7 +610,8 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           password.length < 6 ||
           !personType ||
           !isTaxpayer ||
-          !personName ||
+          !firstName ||
+          !firstSurname ||
           !businessAddress ||
           !department ||
           !municipality ||
@@ -589,7 +636,11 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           slug,
           email,
           personType,
-          personName,
+          firstName,
+          middleName,
+          firstSurname,
+          secondSurname,
+          fullName,
           isTaxpayer,
           businessAddress,
           department,
@@ -619,7 +670,7 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
 
         if (nameOut) nameOut.textContent = name;
         if (summaryOut) {
-          summaryOut.textContent = `${personName} · ${municipality}, ${department}.`;
+          summaryOut.textContent = `${fullName} · ${municipality}, ${department}.`;
         }
         if (slugOut) slugOut.textContent = `/tienda/${slug}`;
         if (adminLink) adminLink.href = `/admin?tienda=${encodeURIComponent(slug)}`;
