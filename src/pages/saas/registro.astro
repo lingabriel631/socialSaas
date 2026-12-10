@@ -459,7 +459,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           </div>
         </section>
 
-        <!-- Bloque 4: Fotos de documentos -->
+        <!-- Bloque 4: Documentos -->
         <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
             4. Documentos
@@ -502,7 +502,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           </div>
 
           <!-- NIT -->
-          <div class="space-y-2.5 pt-1">
+          <div id="nit-doc-box" class="space-y-2.5 pt-1">
             <span class="block text-xs font-bold text-slate-800">NIT *</span>
             <div class="rounded-xl border border-dashed border-slate-300 p-3">
               <label for="doc-nit" class="block text-xs font-semibold text-slate-800">
@@ -532,7 +532,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           </div>
 
           <!-- Tarjeta de IVA: frente y revés -->
-          <div class="space-y-2.5 pt-1">
+          <div id="iva-doc-box" class="space-y-2.5 pt-1">
             <span class="block text-xs font-bold text-slate-800">
               Tarjeta de IVA (frente y revés)
             </span>
@@ -703,8 +703,11 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
       const slugPreview = document.getElementById('slug-preview');
 
       const personTypeSelect = document.getElementById('person-type') as HTMLSelectElement | null;
+      const isTaxpayerSelect = document.getElementById('is-taxpayer') as HTMLSelectElement | null;
       const naturalFieldsBox = document.getElementById('natural-person-fields');
       const legalRepFieldsBox = document.getElementById('legal-representative-fields');
+      const nitDocBox = document.getElementById('nit-doc-box');
+      const ivaDocBox = document.getElementById('iva-doc-box');
       const constitutionPdfBox = document.getElementById('constitution-pdf-box');
 
       const firstNameInput = document.getElementById('first-name') as HTMLInputElement | null;
@@ -717,6 +720,9 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
       const repFirstSurnameInput = document.getElementById('rep-first-surname') as HTMLInputElement | null;
       const repSecondSurnameInput = document.getElementById('rep-second-surname') as HTMLInputElement | null;
 
+      const nitInput = document.getElementById('doc-nit') as HTMLInputElement | null;
+      const ivaFrontInput = document.getElementById('doc-iva-front') as HTMLInputElement | null;
+      const ivaBackInput = document.getElementById('doc-iva-back') as HTMLInputElement | null;
       const constitutionPdfInput = document.getElementById(
         'doc-constitution-pdf'
       ) as HTMLInputElement | null;
@@ -734,8 +740,13 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
 
       let manualSlugEdited = false;
 
-      function syncPersonTypeFields() {
+      function hideTaxDocsForNonTaxpayerNatural(): boolean {
+        return personTypeSelect?.value === 'natural' && isTaxpayerSelect?.value === 'no';
+      }
+
+      function syncConditionalFields() {
         const isJuridica = personTypeSelect?.value === 'juridica';
+        const hideNitAndIva = hideTaxDocsForNonTaxpayerNatural();
 
         if (naturalFieldsBox) {
           naturalFieldsBox.classList.toggle('hidden', isJuridica);
@@ -747,6 +758,13 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           constitutionPdfBox.classList.toggle('hidden', !isJuridica);
         }
 
+        if (nitDocBox) {
+          nitDocBox.classList.toggle('hidden', hideNitAndIva);
+        }
+        if (ivaDocBox) {
+          ivaDocBox.classList.toggle('hidden', hideNitAndIva);
+        }
+
         if (firstNameInput) firstNameInput.required = !isJuridica;
         if (firstSurnameInput) firstSurnameInput.required = !isJuridica;
 
@@ -755,10 +773,30 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         if (repFirstSurnameInput) repFirstSurnameInput.required = isJuridica;
         if (repSecondSurnameInput) repSecondSurnameInput.required = isJuridica;
         if (constitutionPdfInput) constitutionPdfInput.required = isJuridica;
+
+        if (nitInput) {
+          nitInput.required = !hideNitAndIva;
+          if (hideNitAndIva) {
+            nitInput.value = '';
+            nitInput.dispatchEvent(new Event('change'));
+          }
+        }
+
+        if (hideNitAndIva) {
+          if (ivaFrontInput) {
+            ivaFrontInput.value = '';
+            ivaFrontInput.dispatchEvent(new Event('change'));
+          }
+          if (ivaBackInput) {
+            ivaBackInput.value = '';
+            ivaBackInput.dispatchEvent(new Event('change'));
+          }
+        }
       }
 
-      personTypeSelect?.addEventListener('change', syncPersonTypeFields);
-      syncPersonTypeFields();
+      personTypeSelect?.addEventListener('change', syncConditionalFields);
+      isTaxpayerSelect?.addEventListener('change', syncConditionalFields);
+      syncConditionalFields();
 
       constitutionPdfInput?.addEventListener('change', () => {
         const file = constitutionPdfInput.files?.[0];
@@ -941,11 +979,11 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           ?.files?.[0];
         const duiBackFile = (document.getElementById('doc-dui-back') as HTMLInputElement | null)
           ?.files?.[0];
-        const nitFile = (document.getElementById('doc-nit') as HTMLInputElement | null)?.files?.[0];
-        const ivaFrontFile = (document.getElementById('doc-iva-front') as HTMLInputElement | null)
-          ?.files?.[0];
-        const ivaBackFile = (document.getElementById('doc-iva-back') as HTMLInputElement | null)
-          ?.files?.[0];
+
+        const hideNitAndIva = personType === 'natural' && isTaxpayer === 'no';
+        const nitFile = hideNitAndIva ? undefined : nitInput?.files?.[0];
+        const ivaFrontFile = hideNitAndIva ? undefined : ivaFrontInput?.files?.[0];
+        const ivaBackFile = hideNitAndIva ? undefined : ivaBackInput?.files?.[0];
         const constitutionPdfFile = constitutionPdfInput?.files?.[0];
 
         if (
@@ -960,12 +998,16 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           !municipality ||
           !whatsapp ||
           !duiFrontFile ||
-          !duiBackFile ||
-          !nitFile
+          !duiBackFile
         ) {
           showError(
-            'Completa todos los campos obligatorios marcados con *, sube DUI (frente y revés) y NIT, y usa una contraseña de al menos 6 caracteres.'
+            'Completa todos los campos obligatorios marcados con *, sube el DUI (frente y revés) y usa una contraseña de al menos 6 caracteres.'
           );
+          return;
+        }
+
+        if (!hideNitAndIva && !nitFile) {
+          showError('Sube la foto del NIT.');
           return;
         }
 
@@ -1005,7 +1047,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
             await Promise.all([
               readFileAsDataUrl(duiFrontFile),
               readFileAsDataUrl(duiBackFile),
-              readFileAsDataUrl(nitFile),
+              nitFile ? readFileAsDataUrl(nitFile) : Promise.resolve(null),
               ivaFrontFile ? readFileAsDataUrl(ivaFrontFile) : Promise.resolve(null),
               ivaBackFile ? readFileAsDataUrl(ivaBackFile) : Promise.resolve(null),
               personType === 'juridica' && constitutionPdfFile
