@@ -1,79 +1,5 @@
 ---
 import '../../styles/global.css';
-
-interface SelectOption {
-  value: string;
-  label: string;
-}
-
-interface DocumentFieldConfig {
-  id: string;
-  name: string;
-  label: string;
-  required: boolean;
-}
-
-const PERSON_TYPES: SelectOption[] = [
-  { value: 'natural', label: 'Natural' },
-  { value: 'juridica', label: 'Jurídica' },
-];
-
-const TAXPAYER_OPTIONS: SelectOption[] = [
-  { value: 'si', label: 'Sí' },
-  { value: 'no', label: 'No' },
-];
-
-const DEPARTAMENTOS_MUNICIPIOS: Record<string, string[]> = {
-  Ahuachapán: ['Ahuachapán Norte', 'Ahuachapán Centro', 'Ahuachapán Sur'],
-  Cabañas: ['Cabañas Este', 'Cabañas Oeste'],
-  Chalatenango: ['Chalatenango Norte', 'Chalatenango Centro', 'Chalatenango Sur'],
-  Cuscatlán: ['Cuscatlán Norte', 'Cuscatlán Sur'],
-  'La Libertad': [
-    'La Libertad Norte',
-    'La Libertad Centro',
-    'La Libertad Oeste',
-    'La Libertad Este',
-    'La Libertad Costa',
-    'La Libertad Sur',
-  ],
-  'La Paz': ['La Paz Oeste', 'La Paz Centro', 'La Paz Este'],
-  'La Unión': ['La Unión Norte', 'La Unión Sur'],
-  Morazán: ['Morazán Norte', 'Morazán Sur'],
-  'San Miguel': ['San Miguel Norte', 'San Miguel Centro', 'San Miguel Oeste'],
-  'San Salvador': [
-    'San Salvador Norte',
-    'San Salvador Oeste',
-    'San Salvador Este',
-    'San Salvador Centro',
-    'San Salvador Sur',
-  ],
-  'San Vicente': ['San Vicente Norte', 'San Vicente Sur'],
-  'Santa Ana': [
-    'Santa Ana Norte',
-    'Santa Ana Centro',
-    'Santa Ana Este',
-    'Santa Ana Oeste',
-  ],
-  Sonsonate: [
-    'Sonsonate Norte',
-    'Sonsonate Centro',
-    'Sonsonate Este',
-    'Sonsonate Oeste',
-  ],
-  Usulután: ['Usulután Norte', 'Usulután Este', 'Usulután Oeste'],
-};
-
-const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
-
-const DUI_FIELDS: DocumentFieldConfig[] = [
-  { id: 'doc-dui-front', name: 'duiFront', label: 'DUI · Frente', required: true },
-  { id: 'doc-dui-back', name: 'duiBack', label: 'DUI · Revés', required: true },
-];
-
-const IVA_FIELDS: DocumentFieldConfig[] = [
-  { id: 'doc-iva-front', name: 'ivaFront', label: 'Tarjeta de IVA · Frente', required: false },
-  { id: 'doc-iva-back', name: 'ivaBack', label: 'Tarjeta de IVA · Revés', required: false },
-];
 ---
 
 <!doctype html>
@@ -81,10 +7,10 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Crear cuenta · TuTienda.app</title>
+    <title>Iniciar sesión · TuTienda.app</title>
   </head>
   <body class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200">
-    <div class="mx-auto w-full max-w-4xl px-5 py-10 sm:py-12">
+    <main class="flex min-h-dvh w-full flex-col items-center justify-center px-5 py-12">
       <!-- Encabezado con logotipo oficial TuTienda.app -->
       <header class="flex flex-col items-center text-center">
         <a
@@ -96,826 +22,103 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         </a>
 
         <h1 class="mt-6 text-2xl font-bold tracking-tight text-slate-950">
-          Crea la cuenta de tu negocio
+          Iniciar sesión
         </h1>
         <p class="mt-1.5 text-sm text-slate-600">
-          Completa los datos para preparar tu enlace de tienda y tu panel de control.
+          Ingresa con tu correo y contraseña para administrar tu tienda.
         </p>
       </header>
 
-      <!-- Formulario de registro -->
-      <form
-        id="register-business-form"
-        data-municipios={JSON.stringify(DEPARTAMENTOS_MUNICIPIOS)}
-        class="mt-8 space-y-6"
-        novalidate
-      >
-        <!-- Bloque 1: Acceso y enlace -->
-        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            1. Acceso y enlace de tienda
-          </h2>
-
-          <div>
-            <label for="business-name" class="block text-xs font-bold text-slate-800">
-              Nombre del negocio *
+      <!-- Formulario de acceso (ancho de un tercio en escritorio) -->
+      <form id="login-form" class="mt-8 w-full space-y-5 sm:w-1/3" novalidate>
+        <section class="w-full space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="w-full">
+            <label for="login-email" class="block text-xs font-bold text-slate-800">
+              Correo electrónico *
             </label>
             <input
-              id="business-name"
-              name="businessName"
-              type="text"
+              id="login-email"
+              name="email"
+              type="email"
               required
-              placeholder="Ej. Costa Azul"
-              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              autocomplete="email"
+              placeholder="hola@tunegocio.com"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
           </div>
 
-          <div>
-            <label for="business-slug" class="block text-xs font-bold text-slate-800">
-              Identificador de enlace (slug) *
+          <div class="w-full">
+            <label for="login-password" class="block text-xs font-bold text-slate-800">
+              Contraseña *
             </label>
             <input
-              id="business-slug"
-              name="slug"
-              type="text"
+              id="login-password"
+              name="password"
+              type="password"
               required
-              placeholder="costa-azul"
-              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
-            <p class="mt-1.5 text-xs text-slate-500">
-              Tu tienda será:
-              <span id="slug-preview" class="font-mono font-semibold text-slate-800">
-                /tienda/tu-negocio
-              </span>
-            </p>
-          </div>
-
-          <div class="space-y-4">
-            <div>
-              <label for="owner-email" class="block text-xs font-bold text-slate-800">
-                Correo de acceso *
-              </label>
-              <input
-                id="owner-email"
-                name="email"
-                type="email"
-                required
-                placeholder="hola@tunegocio.com"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="owner-password" class="block text-xs font-bold text-slate-800">
-                Contraseña *
-              </label>
-              <input
-                id="owner-password"
-                name="password"
-                type="password"
-                required
-                minlength="6"
-                placeholder="Mínimo 6 caracteres"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-          </div>
-        </section>
-
-        <!-- Bloque 2: Datos personales -->
-        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            2. Datos personales
-          </h2>
-
-          <div class="space-y-4">
-            <div>
-              <label for="person-type" class="block text-xs font-bold text-slate-800">
-                Tipo de persona *
-              </label>
-              <select
-                id="person-type"
-                name="personType"
-                required
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              >
-                <option value="">Selecciona una opción</option>
-                {PERSON_TYPES.map((item) => (
-                  <option value={item.value}>{item.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label for="is-taxpayer" class="block text-xs font-bold text-slate-800">
-                Es contribuyente *
-              </label>
-              <select
-                id="is-taxpayer"
-                name="isTaxpayer"
-                required
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              >
-                <option value="">Selecciona una opción</option>
-                {TAXPAYER_OPTIONS.map((item) => (
-                  <option value={item.value}>{item.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <!-- Campos para Persona Natural -->
-          <div id="natural-person-fields" class="space-y-4">
-            <div>
-              <label for="first-name" class="block text-xs font-bold text-slate-800">
-                Primer nombre *
-              </label>
-              <input
-                id="first-name"
-                name="firstName"
-                type="text"
-                required
-                placeholder="Ej. Ana"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="middle-name" class="block text-xs font-bold text-slate-800">
-                Segundo nombre
-              </label>
-              <input
-                id="middle-name"
-                name="middleName"
-                type="text"
-                placeholder="Ej. María"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="first-surname" class="block text-xs font-bold text-slate-800">
-                Primer apellido *
-              </label>
-              <input
-                id="first-surname"
-                name="firstSurname"
-                type="text"
-                required
-                placeholder="Ej. López"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="second-surname" class="block text-xs font-bold text-slate-800">
-                Segundo apellido
-              </label>
-              <input
-                id="second-surname"
-                name="secondSurname"
-                type="text"
-                placeholder="Ej. Rivas"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-          </div>
-
-          <!-- Campos para Persona Jurídica: Representante legal -->
-          <div id="legal-representative-fields" class="hidden space-y-4 pt-1">
-            <span class="block text-xs font-bold text-slate-800">
-              Representante legal *
-            </span>
-
-            <div>
-              <label for="rep-first-name" class="block text-xs font-bold text-slate-800">
-                Primer nombre *
-              </label>
-              <input
-                id="rep-first-name"
-                name="repFirstName"
-                type="text"
-                placeholder="Ej. Carlos"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="rep-middle-name" class="block text-xs font-bold text-slate-800">
-                Segundo nombre *
-              </label>
-              <input
-                id="rep-middle-name"
-                name="repMiddleName"
-                type="text"
-                placeholder="Ej. Alberto"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="rep-first-surname" class="block text-xs font-bold text-slate-800">
-                Primer apellido *
-              </label>
-              <input
-                id="rep-first-surname"
-                name="repFirstSurname"
-                type="text"
-                placeholder="Ej. Hernández"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="rep-second-surname" class="block text-xs font-bold text-slate-800">
-                Segundo apellido *
-              </label>
-              <input
-                id="rep-second-surname"
-                name="repSecondSurname"
-                type="text"
-                placeholder="Ej. Mendoza"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-          </div>
-        </section>
-
-        <!-- Bloque 3: Perfil de tu negocio -->
-        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            3. Perfil de tu negocio
-          </h2>
-
-          <div>
-            <label for="business-address" class="block text-xs font-bold text-slate-800">
-              Dirección del negocio *
-            </label>
-            <input
-              id="business-address"
-              name="businessAddress"
-              type="text"
-              required
-              placeholder="Calle, colonia, número de local o punto de referencia"
-              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-            />
-          </div>
-
-          <div class="space-y-4">
-            <div>
-              <label for="business-department" class="block text-xs font-bold text-slate-800">
-                Departamento *
-              </label>
-              <select
-                id="business-department"
-                name="department"
-                required
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              >
-                <option value="">Selecciona un departamento</option>
-                {DEPARTAMENTOS.map((dep) => (
-                  <option value={dep}>{dep}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label for="business-municipality" class="block text-xs font-bold text-slate-800">
-                Municipio *
-              </label>
-              <select
-                id="business-municipality"
-                name="municipality"
-                required
-                disabled
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 sm:w-1/3"
-              >
-                <option value="">Primero elige un departamento</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="space-y-3.5 pt-1">
-            <span class="block text-xs font-bold text-slate-800">
-              Enlaces a las redes sociales del negocio
-            </span>
-
-            <div>
-              <label for="social-facebook" class="block text-xs font-medium text-slate-600">
-                Facebook
-              </label>
-              <input
-                id="social-facebook"
-                name="facebook"
-                type="url"
-                placeholder="https://facebook.com/tunegocio"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="social-instagram" class="block text-xs font-medium text-slate-600">
-                Instagram
-              </label>
-              <input
-                id="social-instagram"
-                name="instagram"
-                type="url"
-                placeholder="https://instagram.com/tunegocio"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="social-tiktok" class="block text-xs font-medium text-slate-600">
-                TikTok
-              </label>
-              <input
-                id="social-tiktok"
-                name="tiktok"
-                type="url"
-                placeholder="https://tiktok.com/@tunegocio"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-
-            <div>
-              <label for="social-whatsapp" class="block text-xs font-medium text-slate-600">
-                WhatsApp *
-              </label>
-              <input
-                id="social-whatsapp"
-                name="whatsapp"
-                type="text"
-                required
-                placeholder="https://wa.me/50370000000 o +503 7000-0000"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
-              />
-            </div>
-          </div>
-        </section>
-
-        <!-- Bloque 4: Documentos -->
-        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            4. Documentos
-          </h2>
-
-          <!-- DUI: frente y revés -->
-          <div class="space-y-2.5">
-            <span class="block text-xs font-bold text-slate-800">
-              DUI (frente y revés) *
-            </span>
-            <div class="space-y-3.5">
-              {DUI_FIELDS.map((field) => (
-                <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
-                  <label for={field.id} class="block text-xs font-semibold text-slate-800">
-                    {field.label} {field.required ? '*' : ''}
-                  </label>
-                  <input
-                    id={field.id}
-                    name={field.name}
-                    type="file"
-                    accept="image/*"
-                    required={field.required}
-                    data-doc-input
-                    class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
-                  />
-                  <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
-                    <img
-                      alt={`Vista previa ${field.label}`}
-                      data-doc-preview-img
-                      class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
-                    />
-                    <span
-                      data-doc-file-name
-                      class="truncate text-[11px] font-medium text-slate-600"
-                    ></span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <!-- NIT -->
-          <div id="nit-doc-box" class="space-y-2.5 pt-1">
-            <span class="block text-xs font-bold text-slate-800">NIT *</span>
-            <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
-              <label for="doc-nit" class="block text-xs font-semibold text-slate-800">
-                NIT · Foto del documento *
-              </label>
-              <input
-                id="doc-nit"
-                name="nitPhoto"
-                type="file"
-                accept="image/*"
-                required
-                data-doc-input
-                class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
-              />
-              <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
-                <img
-                  alt="Vista previa NIT"
-                  data-doc-preview-img
-                  class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
-                />
-                <span
-                  data-doc-file-name
-                  class="truncate text-[11px] font-medium text-slate-600"
-                ></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tarjeta de IVA: frente y revés -->
-          <div id="iva-doc-box" class="space-y-2.5 pt-1">
-            <span class="block text-xs font-bold text-slate-800">
-              Tarjeta de IVA (frente y revés)
-            </span>
-            <div class="space-y-3.5">
-              {IVA_FIELDS.map((field) => (
-                <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
-                  <label for={field.id} class="block text-xs font-semibold text-slate-800">
-                    {field.label}
-                  </label>
-                  <input
-                    id={field.id}
-                    name={field.name}
-                    type="file"
-                    accept="image/*"
-                    data-doc-input
-                    class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
-                  />
-                  <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
-                    <img
-                      alt={`Vista previa ${field.label}`}
-                      data-doc-preview-img
-                      class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
-                    />
-                    <span
-                      data-doc-file-name
-                      class="truncate text-[11px] font-medium text-slate-600"
-                    ></span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <!-- Campo exclusivo Persona Jurídica: Escritura de constitución (PDF) -->
-          <div id="constitution-pdf-box" class="hidden space-y-2.5 pt-1">
-            <span class="block text-xs font-bold text-slate-800">
-              Escritura de constitución de la persona jurídica (PDF) *
-            </span>
-            <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
-              <label for="doc-constitution-pdf" class="block text-xs font-semibold text-slate-800">
-                Archivo PDF de escritura de constitución *
-              </label>
-              <input
-                id="doc-constitution-pdf"
-                name="constitutionPdf"
-                type="file"
-                accept="application/pdf,.pdf"
-                class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
-              />
-              <p
-                id="constitution-pdf-name"
-                class="mt-2 hidden truncate text-[11px] font-medium text-slate-600"
-              ></p>
-            </div>
           </div>
         </section>
 
         <!-- Mensaje de error -->
         <p
-          id="register-error"
+          id="login-error"
           role="alert"
-          class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
+          class="hidden w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
         ></p>
 
-        <!-- Botón principal -->
-        <div class="pt-1">
+        <!-- Botón de inicio de sesión -->
+        <div class="w-full pt-1">
           <button
             type="submit"
-            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99] sm:w-1/3"
+            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
           >
-            Crear cuenta
+            Iniciar sesión
           </button>
         </div>
       </form>
 
-      <!-- Confirmación al registrar el negocio -->
+      <!-- Cuentas registradas en localStorage para acceso rápido -->
       <section
-        id="register-success"
-        class="mt-8 hidden space-y-5 rounded-2xl border border-slate-200 bg-white p-6 text-center"
+        id="saved-stores-box"
+        class="mt-8 hidden w-full rounded-2xl border border-slate-200 bg-white p-4 sm:w-1/3"
       >
-        <p class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-          Cuenta creada
-        </p>
-        <h2 id="success-business-name" class="text-2xl font-bold text-slate-950"></h2>
-        <p id="success-summary" class="text-sm text-slate-600"></p>
-
-        <div class="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
-          Enlace de tienda asignado:
-          <span id="success-slug-url" class="ml-1 font-mono font-bold text-slate-950"></span>
-        </div>
-
-        <div class="flex flex-col gap-3 pt-1">
-          <a
-            id="go-admin-link"
-            href="/admin"
-            class="flex h-12 w-full items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500"
-          >
-            Ir al panel de mi negocio
-          </a>
-
-          <a
-            id="go-store-link"
-            href="/tienda/costa-azul"
-            class="flex h-12 w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-white px-6 text-base font-bold text-slate-950 transition hover:bg-slate-50"
-          >
-            Ver mi enlace de tienda
-          </a>
-        </div>
+        <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+          Cuentas registradas en este navegador
+        </h2>
+        <ul id="saved-stores-list" class="mt-3 space-y-2"></ul>
       </section>
-
-      <footer class="mt-8 text-center text-xs text-slate-500">
-        <a href="/" class="font-medium underline-offset-4 hover:text-slate-900 hover:underline">
-          ← Volver a la pantalla de bienvenida
-        </a>
-      </footer>
-    </div>
+    </main>
 
     <script>
-      interface DocumentFileData {
-        fileName: string;
-        dataUrl: string;
-      }
-
-      interface PersonNameParts {
-        firstName: string;
-        middleName: string;
-        firstSurname: string;
-        secondSurname: string;
-        fullName: string;
-      }
-
-      interface RegisteredBusinessProfile {
+      interface StoredBusinessAccount {
         id: string;
         name: string;
         slug: string;
         email: string;
-        personType: 'natural' | 'juridica';
-        personName: PersonNameParts | null;
-        legalRepresentative: PersonNameParts | null;
-        isTaxpayer: 'si' | 'no';
-        businessAddress: string;
-        department: string;
-        municipality: string;
-        socials: {
-          facebook: string;
-          instagram: string;
-          tiktok: string;
-          whatsapp: string;
-        };
-        documents: {
-          duiFront: DocumentFileData | null;
-          duiBack: DocumentFileData | null;
-          nitPhoto: DocumentFileData | null;
-          ivaFront: DocumentFileData | null;
-          ivaBack: DocumentFileData | null;
-          constitutionPdf: DocumentFileData | null;
-        };
-        status: 'prueba';
-        createdAt: string;
+        password?: string;
       }
 
       const STORAGE_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+      const SESSION_KEY = 'saas_session_email';
 
-      const formEl = document.getElementById('register-business-form') as HTMLFormElement | null;
-      const nameInput = document.getElementById('business-name') as HTMLInputElement | null;
-      const slugInput = document.getElementById('business-slug') as HTMLInputElement | null;
-      const slugPreview = document.getElementById('slug-preview');
+      const formEl = document.getElementById('login-form') as HTMLFormElement | null;
+      const emailInput = document.getElementById('login-email') as HTMLInputElement | null;
+      const passwordInput = document.getElementById('login-password') as HTMLInputElement | null;
+      const errorEl = document.getElementById('login-error');
+      const savedBox = document.getElementById('saved-stores-box');
+      const savedList = document.getElementById('saved-stores-list');
 
-      const personTypeSelect = document.getElementById('person-type') as HTMLSelectElement | null;
-      const isTaxpayerSelect = document.getElementById('is-taxpayer') as HTMLSelectElement | null;
-      const naturalFieldsBox = document.getElementById('natural-person-fields');
-      const legalRepFieldsBox = document.getElementById('legal-representative-fields');
-      const nitDocBox = document.getElementById('nit-doc-box');
-      const ivaDocBox = document.getElementById('iva-doc-box');
-      const constitutionPdfBox = document.getElementById('constitution-pdf-box');
-
-      const firstNameInput = document.getElementById('first-name') as HTMLInputElement | null;
-      const middleNameInput = document.getElementById('middle-name') as HTMLInputElement | null;
-      const firstSurnameInput = document.getElementById('first-surname') as HTMLInputElement | null;
-      const secondSurnameInput = document.getElementById('second-surname') as HTMLInputElement | null;
-
-      const repFirstNameInput = document.getElementById('rep-first-name') as HTMLInputElement | null;
-      const repMiddleNameInput = document.getElementById('rep-middle-name') as HTMLInputElement | null;
-      const repFirstSurnameInput = document.getElementById('rep-first-surname') as HTMLInputElement | null;
-      const repSecondSurnameInput = document.getElementById('rep-second-surname') as HTMLInputElement | null;
-
-      const nitInput = document.getElementById('doc-nit') as HTMLInputElement | null;
-      const ivaFrontInput = document.getElementById('doc-iva-front') as HTMLInputElement | null;
-      const ivaBackInput = document.getElementById('doc-iva-back') as HTMLInputElement | null;
-      const constitutionPdfInput = document.getElementById(
-        'doc-constitution-pdf'
-      ) as HTMLInputElement | null;
-      const constitutionPdfNameEl = document.getElementById('constitution-pdf-name');
-
-      const departmentSelect = document.getElementById('business-department') as HTMLSelectElement | null;
-      const municipalitySelect = document.getElementById('business-municipality') as HTMLSelectElement | null;
-      const errorEl = document.getElementById('register-error');
-      const successSection = document.getElementById('register-success');
-
-      const rawMunicipios = formEl?.getAttribute('data-municipios');
-      const municipiosByDep: Record<string, string[]> = rawMunicipios
-        ? (JSON.parse(rawMunicipios) as Record<string, string[]>)
-        : {};
-
-      let manualSlugEdited = false;
-
-      function hideTaxDocsForNonTaxpayerNatural(): boolean {
-        return personTypeSelect?.value === 'natural' && isTaxpayerSelect?.value === 'no';
-      }
-
-      function syncConditionalFields() {
-        const isJuridica = personTypeSelect?.value === 'juridica';
-        const hideNitAndIva = hideTaxDocsForNonTaxpayerNatural();
-
-        if (naturalFieldsBox) {
-          naturalFieldsBox.classList.toggle('hidden', isJuridica);
-        }
-        if (legalRepFieldsBox) {
-          legalRepFieldsBox.classList.toggle('hidden', !isJuridica);
-        }
-        if (constitutionPdfBox) {
-          constitutionPdfBox.classList.toggle('hidden', !isJuridica);
-        }
-
-        if (nitDocBox) {
-          nitDocBox.classList.toggle('hidden', hideNitAndIva);
-        }
-        if (ivaDocBox) {
-          ivaDocBox.classList.toggle('hidden', hideNitAndIva);
-        }
-
-        if (firstNameInput) firstNameInput.required = !isJuridica;
-        if (firstSurnameInput) firstSurnameInput.required = !isJuridica;
-
-        if (repFirstNameInput) repFirstNameInput.required = isJuridica;
-        if (repMiddleNameInput) repMiddleNameInput.required = isJuridica;
-        if (repFirstSurnameInput) repFirstSurnameInput.required = isJuridica;
-        if (repSecondSurnameInput) repSecondSurnameInput.required = isJuridica;
-        if (constitutionPdfInput) constitutionPdfInput.required = isJuridica;
-
-        if (nitInput) {
-          nitInput.required = !hideNitAndIva;
-          if (hideNitAndIva) {
-            nitInput.value = '';
-            nitInput.dispatchEvent(new Event('change'));
-          }
-        }
-
-        if (hideNitAndIva) {
-          if (ivaFrontInput) {
-            ivaFrontInput.value = '';
-            ivaFrontInput.dispatchEvent(new Event('change'));
-          }
-          if (ivaBackInput) {
-            ivaBackInput.value = '';
-            ivaBackInput.dispatchEvent(new Event('change'));
-          }
-        }
-      }
-
-      personTypeSelect?.addEventListener('change', syncConditionalFields);
-      isTaxpayerSelect?.addEventListener('change', syncConditionalFields);
-      syncConditionalFields();
-
-      constitutionPdfInput?.addEventListener('change', () => {
-        const file = constitutionPdfInput.files?.[0];
-        if (!constitutionPdfNameEl) return;
-        if (!file) {
-          constitutionPdfNameEl.textContent = '';
-          constitutionPdfNameEl.classList.add('hidden');
-          return;
-        }
-        constitutionPdfNameEl.textContent = `Archivo seleccionado: ${file.name}`;
-        constitutionPdfNameEl.classList.remove('hidden');
-      });
-
-      function toSlug(value: string): string {
-        return value
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .trim()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '');
-      }
-
-      function updateSlugPreview(rawSlug: string) {
-        const clean = toSlug(rawSlug) || 'tu-negocio';
-        if (slugPreview) {
-          slugPreview.textContent = `/tienda/${clean}`;
-        }
-      }
-
-      nameInput?.addEventListener('input', () => {
-        if (manualSlugEdited || !slugInput) return;
-        const generated = toSlug(nameInput.value);
-        slugInput.value = generated;
-        updateSlugPreview(generated);
-      });
-
-      slugInput?.addEventListener('input', () => {
-        manualSlugEdited = slugInput.value.trim().length > 0;
-        const cleaned = toSlug(slugInput.value);
-        if (!manualSlugEdited && nameInput) {
-          slugInput.value = toSlug(nameInput.value);
-        }
-        updateSlugPreview(cleaned);
-      });
-
-      departmentSelect?.addEventListener('change', () => {
-        if (!municipalitySelect) return;
-        const selectedDep = departmentSelect.value;
-        const list = municipiosByDep[selectedDep] ?? [];
-
-        municipalitySelect.innerHTML = '';
-
-        if (list.length === 0) {
-          municipalitySelect.disabled = true;
-          const placeholder = document.createElement('option');
-          placeholder.value = '';
-          placeholder.textContent = 'Primero elige un departamento';
-          municipalitySelect.appendChild(placeholder);
-          return;
-        }
-
-        municipalitySelect.disabled = false;
-        const defaultOption = document.createElement('option');
-        defaultOption.value = '';
-        defaultOption.textContent = 'Selecciona un municipio';
-        municipalitySelect.appendChild(defaultOption);
-
-        list.forEach((mun) => {
-          const opt = document.createElement('option');
-          opt.value = mun;
-          opt.textContent = mun;
-          municipalitySelect.appendChild(opt);
-        });
-      });
-
-      function readFileAsDataUrl(file: File): Promise<DocumentFileData> {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            resolve({
-              fileName: file.name,
-              dataUrl: typeof reader.result === 'string' ? reader.result : '',
-            });
-          };
-          reader.onerror = () => reject(new Error(`No se pudo leer el archivo ${file.name}`));
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function setupDocumentPreviews() {
-        const inputs = document.querySelectorAll<HTMLInputElement>('input[data-doc-input]');
-        inputs.forEach((input) => {
-          const container = input.parentElement;
-          const box = container?.querySelector<HTMLElement>('[data-doc-preview-box]');
-          const img = container?.querySelector<HTMLImageElement>('[data-doc-preview-img]');
-          const fileNameEl = container?.querySelector<HTMLElement>('[data-doc-file-name]');
-
-          input.addEventListener('change', () => {
-            const file = input.files?.[0];
-            if (!file || !box || !img || !fileNameEl) {
-              box?.classList.add('hidden');
-              box?.classList.remove('flex');
-              return;
-            }
-
-            const objectUrl = URL.createObjectURL(file);
-            img.src = objectUrl;
-            fileNameEl.textContent = file.name;
-            box.classList.remove('hidden');
-            box.classList.add('flex');
-          });
-        });
-      }
-
-      setupDocumentPreviews();
-
-      function readSavedBusinesses(): RegisteredBusinessProfile[] {
+      function readAccounts(): StoredBusinessAccount[] {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
           if (!raw) return [];
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? (parsed as RegisteredBusinessProfile[]) : [];
+          return Array.isArray(parsed) ? (parsed as StoredBusinessAccount[]) : [];
         } catch {
           return [];
         }
@@ -933,217 +136,87 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         errorEl.classList.add('hidden');
       }
 
-      function isPdfFile(file: File): boolean {
-        return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      function enterBusinessPanel(account: StoredBusinessAccount) {
+        try {
+          window.localStorage.setItem(ACTIVE_STORE_KEY, account.slug);
+          window.localStorage.setItem(SESSION_KEY, account.email);
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+        window.location.href = `/admin?tienda=${encodeURIComponent(account.slug)}`;
       }
 
-      formEl?.addEventListener('submit', async (event) => {
+      function renderSavedAccounts() {
+        if (!savedBox || !savedList) return;
+        const accounts = readAccounts();
+
+        if (accounts.length === 0) {
+          savedBox.classList.add('hidden');
+          return;
+        }
+
+        savedList.innerHTML = '';
+        accounts.forEach((acc) => {
+          const li = document.createElement('li');
+          li.className =
+            'flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+
+          const title = document.createElement('p');
+          title.className = 'truncate text-xs font-bold text-slate-900';
+          title.textContent = acc.name;
+
+          const sub = document.createElement('p');
+          sub.className = 'truncate font-mono text-[11px] text-slate-500';
+          sub.textContent = `/tienda/${acc.slug}`;
+
+          info.appendChild(title);
+          info.appendChild(sub);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'shrink-0 cursor-pointer rounded-lg border border-slate-900 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 transition hover:bg-slate-900 hover:text-white';
+          btn.textContent = 'Entrar';
+          btn.addEventListener('click', () => enterBusinessPanel(acc));
+
+          li.appendChild(info);
+          li.appendChild(btn);
+          savedList.appendChild(li);
+        });
+
+        savedBox.classList.remove('hidden');
+      }
+
+      renderSavedAccounts();
+
+      formEl?.addEventListener('submit', (event) => {
         event.preventDefault();
         clearError();
 
-        if (!formEl) return;
-        const data = new FormData(formEl);
+        const email = emailInput?.value.trim().toLowerCase() ?? '';
+        const password = passwordInput?.value ?? '';
 
-        const name = String(data.get('businessName') ?? '').trim();
-        const slug = toSlug(String(data.get('slug') ?? '') || name);
-        const email = String(data.get('email') ?? '').trim();
-        const password = String(data.get('password') ?? '');
-
-        const personType = String(data.get('personType') ?? '') as 'natural' | 'juridica' | '';
-        const isTaxpayer = String(data.get('isTaxpayer') ?? '') as 'si' | 'no' | '';
-
-        const firstName = String(data.get('firstName') ?? '').trim();
-        const middleName = String(data.get('middleName') ?? '').trim();
-        const firstSurname = String(data.get('firstSurname') ?? '').trim();
-        const secondSurname = String(data.get('secondSurname') ?? '').trim();
-
-        const repFirstName = String(data.get('repFirstName') ?? '').trim();
-        const repMiddleName = String(data.get('repMiddleName') ?? '').trim();
-        const repFirstSurname = String(data.get('repFirstSurname') ?? '').trim();
-        const repSecondSurname = String(data.get('repSecondSurname') ?? '').trim();
-
-        const businessAddress = String(data.get('businessAddress') ?? '').trim();
-        const department = String(data.get('department') ?? '').trim();
-        const municipality = String(data.get('municipality') ?? '').trim();
-
-        const facebook = String(data.get('facebook') ?? '').trim();
-        const instagram = String(data.get('instagram') ?? '').trim();
-        const tiktok = String(data.get('tiktok') ?? '').trim();
-        const whatsapp = String(data.get('whatsapp') ?? '').trim();
-
-        const duiFrontFile = (document.getElementById('doc-dui-front') as HTMLInputElement | null)
-          ?.files?.[0];
-        const duiBackFile = (document.getElementById('doc-dui-back') as HTMLInputElement | null)
-          ?.files?.[0];
-
-        const hideNitAndIva = personType === 'natural' && isTaxpayer === 'no';
-        const nitFile = hideNitAndIva ? undefined : nitInput?.files?.[0];
-        const ivaFrontFile = hideNitAndIva ? undefined : ivaFrontInput?.files?.[0];
-        const ivaBackFile = hideNitAndIva ? undefined : ivaBackInput?.files?.[0];
-        const constitutionPdfFile = constitutionPdfInput?.files?.[0];
-
-        if (
-          !name ||
-          !slug ||
-          !email ||
-          password.length < 6 ||
-          !personType ||
-          !isTaxpayer ||
-          !businessAddress ||
-          !department ||
-          !municipality ||
-          !whatsapp ||
-          !duiFrontFile ||
-          !duiBackFile
-        ) {
-          showError(
-            'Completa todos los campos obligatorios marcados con *, sube el DUI (frente y revés) y usa una contraseña de al menos 6 caracteres.'
-          );
+        if (!email || !password) {
+          showError('Ingresa tu correo electrónico y tu contraseña.');
           return;
         }
 
-        if (!hideNitAndIva && !nitFile) {
-          showError('Sube la foto del NIT.');
+        const accounts = readAccounts();
+        const match = accounts.find(
+          (acc) =>
+            acc.email.trim().toLowerCase() === email &&
+            (acc.password === undefined || acc.password === password)
+        );
+
+        if (!match) {
+          showError('No encontramos una cuenta con ese correo y contraseña.');
           return;
         }
 
-        if (personType === 'natural') {
-          if (!firstName || !firstSurname) {
-            showError('Ingresa al menos el primer nombre y primer apellido.');
-            return;
-          }
-        } else if (personType === 'juridica') {
-          if (
-            !repFirstName ||
-            !repMiddleName ||
-            !repFirstSurname ||
-            !repSecondSurname
-          ) {
-            showError(
-              'Completa los cuatro campos del representante legal (primer nombre, segundo nombre, primer apellido y segundo apellido).'
-            );
-            return;
-          }
-          if (!constitutionPdfFile || !isPdfFile(constitutionPdfFile)) {
-            showError('Sube la escritura de constitución de la persona jurídica en formato PDF.');
-            return;
-          }
-        }
-
-        const existing = readSavedBusinesses();
-        const duplicateSlug = existing.some((item) => item.slug === slug);
-        if (duplicateSlug) {
-          showError(`El enlace "/tienda/${slug}" ya está en uso. Escribe otro identificador.`);
-          return;
-        }
-
-        let documents: RegisteredBusinessProfile['documents'];
-        try {
-          const [duiFront, duiBack, nitPhoto, ivaFront, ivaBack, constitutionPdf] =
-            await Promise.all([
-              readFileAsDataUrl(duiFrontFile),
-              readFileAsDataUrl(duiBackFile),
-              nitFile ? readFileAsDataUrl(nitFile) : Promise.resolve(null),
-              ivaFrontFile ? readFileAsDataUrl(ivaFrontFile) : Promise.resolve(null),
-              ivaBackFile ? readFileAsDataUrl(ivaBackFile) : Promise.resolve(null),
-              personType === 'juridica' && constitutionPdfFile
-                ? readFileAsDataUrl(constitutionPdfFile)
-                : Promise.resolve(null),
-            ]);
-
-          documents = {
-            duiFront,
-            duiBack,
-            nitPhoto,
-            ivaFront,
-            ivaBack,
-            constitutionPdf,
-          };
-        } catch {
-          showError('Hubo un problema al leer los archivos adjuntos. Intenta de nuevo.');
-          return;
-        }
-
-        const personName: PersonNameParts | null =
-          personType === 'natural'
-            ? {
-                firstName,
-                middleName,
-                firstSurname,
-                secondSurname,
-                fullName: [firstName, middleName, firstSurname, secondSurname]
-                  .filter(Boolean)
-                  .join(' '),
-              }
-            : null;
-
-        const legalRepresentative: PersonNameParts | null =
-          personType === 'juridica'
-            ? {
-                firstName: repFirstName,
-                middleName: repMiddleName,
-                firstSurname: repFirstSurname,
-                secondSurname: repSecondSurname,
-                fullName: [repFirstName, repMiddleName, repFirstSurname, repSecondSurname]
-                  .filter(Boolean)
-                  .join(' '),
-              }
-            : null;
-
-        const newBusiness: RegisteredBusinessProfile = {
-          id: `biz-${Date.now()}`,
-          name,
-          slug,
-          email,
-          personType,
-          personName,
-          legalRepresentative,
-          isTaxpayer,
-          businessAddress,
-          department,
-          municipality,
-          socials: {
-            facebook,
-            instagram,
-            tiktok,
-            whatsapp,
-          },
-          documents,
-          status: 'prueba',
-          createdAt: new Date().toISOString(),
-        };
-
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...existing, newBusiness]));
-          window.localStorage.setItem(ACTIVE_STORE_KEY, slug);
-        } catch {
-          showError(
-            'El registro se completó en memoria, pero el navegador limitó el espacio en localStorage por el tamaño de los archivos.'
-          );
-        }
-
-        const responsibleLabel =
-          personType === 'juridica'
-            ? `Rep. legal: ${legalRepresentative?.fullName ?? ''}`
-            : personName?.fullName ?? '';
-
-        const nameOut = document.getElementById('success-business-name');
-        const summaryOut = document.getElementById('success-summary');
-        const slugOut = document.getElementById('success-slug-url');
-        const adminLink = document.getElementById('go-admin-link') as HTMLAnchorElement | null;
-        const storeLink = document.getElementById('go-store-link') as HTMLAnchorElement | null;
-
-        if (nameOut) nameOut.textContent = name;
-        if (summaryOut) {
-          summaryOut.textContent = `${responsibleLabel} · ${municipality}, ${department}.`;
-        }
-        if (slugOut) slugOut.textContent = `/tienda/${slug}`;
-        if (adminLink) adminLink.href = `/admin?tienda=${encodeURIComponent(slug)}`;
-        if (storeLink) storeLink.href = `/tienda/${encodeURIComponent(slug)}`;
-
-        formEl.classList.add('hidden');
-        successSection?.classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        enterBusinessPanel(match);
       });
     </script>
   </body>
