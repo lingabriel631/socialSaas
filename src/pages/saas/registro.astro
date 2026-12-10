@@ -224,7 +224,8 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
             </div>
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <!-- Campos para Persona Natural -->
+          <div id="natural-person-fields" class="grid gap-4 sm:grid-cols-2">
             <div>
               <label for="first-name" class="block text-xs font-bold text-slate-800">
                 Primer nombre *
@@ -277,6 +278,67 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
                 placeholder="Ej. Rivas"
                 class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
               />
+            </div>
+          </div>
+
+          <!-- Campos para Persona Jurídica: Representante legal -->
+          <div id="legal-representative-fields" class="hidden space-y-3 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Representante legal *
+            </span>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="rep-first-name" class="block text-xs font-bold text-slate-800">
+                  Primer nombre *
+                </label>
+                <input
+                  id="rep-first-name"
+                  name="repFirstName"
+                  type="text"
+                  placeholder="Ej. Carlos"
+                  class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="rep-middle-name" class="block text-xs font-bold text-slate-800">
+                  Segundo nombre *
+                </label>
+                <input
+                  id="rep-middle-name"
+                  name="repMiddleName"
+                  type="text"
+                  placeholder="Ej. Alberto"
+                  class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="rep-first-surname" class="block text-xs font-bold text-slate-800">
+                  Primer apellido *
+                </label>
+                <input
+                  id="rep-first-surname"
+                  name="repFirstSurname"
+                  type="text"
+                  placeholder="Ej. Hernández"
+                  class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="rep-second-surname" class="block text-xs font-bold text-slate-800">
+                  Segundo apellido *
+                </label>
+                <input
+                  id="rep-second-surname"
+                  name="repSecondSurname"
+                  type="text"
+                  placeholder="Ej. Mendoza"
+                  class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -400,7 +462,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         <!-- Bloque 4: Fotos de documentos -->
         <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            4. Fotos de documentos
+            4. Documentos
           </h2>
 
           <!-- DUI: frente y revés -->
@@ -503,6 +565,29 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
               ))}
             </div>
           </div>
+
+          <!-- Campo exclusivo Persona Jurídica: Escritura de constitución (PDF) -->
+          <div id="constitution-pdf-box" class="hidden space-y-2.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Escritura de constitución de la persona jurídica (PDF) *
+            </span>
+            <div class="rounded-xl border border-dashed border-slate-300 p-3">
+              <label for="doc-constitution-pdf" class="block text-xs font-semibold text-slate-800">
+                Archivo PDF de escritura de constitución *
+              </label>
+              <input
+                id="doc-constitution-pdf"
+                name="constitutionPdf"
+                type="file"
+                accept="application/pdf,.pdf"
+                class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+              />
+              <p
+                id="constitution-pdf-name"
+                class="mt-2 hidden truncate text-[11px] font-medium text-slate-600"
+              ></p>
+            </div>
+          </div>
         </section>
 
         <!-- Mensaje de error -->
@@ -566,9 +651,17 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
     </div>
 
     <script>
-      interface DocumentImageData {
+      interface DocumentFileData {
         fileName: string;
         dataUrl: string;
+      }
+
+      interface PersonNameParts {
+        firstName: string;
+        middleName: string;
+        firstSurname: string;
+        secondSurname: string;
+        fullName: string;
       }
 
       interface RegisteredBusinessProfile {
@@ -577,11 +670,8 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         slug: string;
         email: string;
         personType: 'natural' | 'juridica';
-        firstName: string;
-        middleName: string;
-        firstSurname: string;
-        secondSurname: string;
-        fullName: string;
+        personName: PersonNameParts | null;
+        legalRepresentative: PersonNameParts | null;
         isTaxpayer: 'si' | 'no';
         businessAddress: string;
         department: string;
@@ -593,11 +683,12 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           whatsapp: string;
         };
         documents: {
-          duiFront: DocumentImageData | null;
-          duiBack: DocumentImageData | null;
-          nitPhoto: DocumentImageData | null;
-          ivaFront: DocumentImageData | null;
-          ivaBack: DocumentImageData | null;
+          duiFront: DocumentFileData | null;
+          duiBack: DocumentFileData | null;
+          nitPhoto: DocumentFileData | null;
+          ivaFront: DocumentFileData | null;
+          ivaBack: DocumentFileData | null;
+          constitutionPdf: DocumentFileData | null;
         };
         status: 'prueba';
         createdAt: string;
@@ -610,6 +701,27 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
       const nameInput = document.getElementById('business-name') as HTMLInputElement | null;
       const slugInput = document.getElementById('business-slug') as HTMLInputElement | null;
       const slugPreview = document.getElementById('slug-preview');
+
+      const personTypeSelect = document.getElementById('person-type') as HTMLSelectElement | null;
+      const naturalFieldsBox = document.getElementById('natural-person-fields');
+      const legalRepFieldsBox = document.getElementById('legal-representative-fields');
+      const constitutionPdfBox = document.getElementById('constitution-pdf-box');
+
+      const firstNameInput = document.getElementById('first-name') as HTMLInputElement | null;
+      const middleNameInput = document.getElementById('middle-name') as HTMLInputElement | null;
+      const firstSurnameInput = document.getElementById('first-surname') as HTMLInputElement | null;
+      const secondSurnameInput = document.getElementById('second-surname') as HTMLInputElement | null;
+
+      const repFirstNameInput = document.getElementById('rep-first-name') as HTMLInputElement | null;
+      const repMiddleNameInput = document.getElementById('rep-middle-name') as HTMLInputElement | null;
+      const repFirstSurnameInput = document.getElementById('rep-first-surname') as HTMLInputElement | null;
+      const repSecondSurnameInput = document.getElementById('rep-second-surname') as HTMLInputElement | null;
+
+      const constitutionPdfInput = document.getElementById(
+        'doc-constitution-pdf'
+      ) as HTMLInputElement | null;
+      const constitutionPdfNameEl = document.getElementById('constitution-pdf-name');
+
       const departmentSelect = document.getElementById('business-department') as HTMLSelectElement | null;
       const municipalitySelect = document.getElementById('business-municipality') as HTMLSelectElement | null;
       const errorEl = document.getElementById('register-error');
@@ -621,6 +733,44 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         : {};
 
       let manualSlugEdited = false;
+
+      function syncPersonTypeFields() {
+        const isJuridica = personTypeSelect?.value === 'juridica';
+
+        if (naturalFieldsBox) {
+          naturalFieldsBox.classList.toggle('hidden', isJuridica);
+        }
+        if (legalRepFieldsBox) {
+          legalRepFieldsBox.classList.toggle('hidden', !isJuridica);
+        }
+        if (constitutionPdfBox) {
+          constitutionPdfBox.classList.toggle('hidden', !isJuridica);
+        }
+
+        if (firstNameInput) firstNameInput.required = !isJuridica;
+        if (firstSurnameInput) firstSurnameInput.required = !isJuridica;
+
+        if (repFirstNameInput) repFirstNameInput.required = isJuridica;
+        if (repMiddleNameInput) repMiddleNameInput.required = isJuridica;
+        if (repFirstSurnameInput) repFirstSurnameInput.required = isJuridica;
+        if (repSecondSurnameInput) repSecondSurnameInput.required = isJuridica;
+        if (constitutionPdfInput) constitutionPdfInput.required = isJuridica;
+      }
+
+      personTypeSelect?.addEventListener('change', syncPersonTypeFields);
+      syncPersonTypeFields();
+
+      constitutionPdfInput?.addEventListener('change', () => {
+        const file = constitutionPdfInput.files?.[0];
+        if (!constitutionPdfNameEl) return;
+        if (!file) {
+          constitutionPdfNameEl.textContent = '';
+          constitutionPdfNameEl.classList.add('hidden');
+          return;
+        }
+        constitutionPdfNameEl.textContent = `Archivo seleccionado: ${file.name}`;
+        constitutionPdfNameEl.classList.remove('hidden');
+      });
 
       function toSlug(value: string): string {
         return value
@@ -685,7 +835,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         });
       });
 
-      function readFileAsDataUrl(file: File): Promise<DocumentImageData> {
+      function readFileAsDataUrl(file: File): Promise<DocumentFileData> {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => {
@@ -749,6 +899,10 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
         errorEl.classList.add('hidden');
       }
 
+      function isPdfFile(file: File): boolean {
+        return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      }
+
       formEl?.addEventListener('submit', async (event) => {
         event.preventDefault();
         clearError();
@@ -763,14 +917,16 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
 
         const personType = String(data.get('personType') ?? '') as 'natural' | 'juridica' | '';
         const isTaxpayer = String(data.get('isTaxpayer') ?? '') as 'si' | 'no' | '';
+
         const firstName = String(data.get('firstName') ?? '').trim();
         const middleName = String(data.get('middleName') ?? '').trim();
         const firstSurname = String(data.get('firstSurname') ?? '').trim();
         const secondSurname = String(data.get('secondSurname') ?? '').trim();
 
-        const fullName = [firstName, middleName, firstSurname, secondSurname]
-          .filter(Boolean)
-          .join(' ');
+        const repFirstName = String(data.get('repFirstName') ?? '').trim();
+        const repMiddleName = String(data.get('repMiddleName') ?? '').trim();
+        const repFirstSurname = String(data.get('repFirstSurname') ?? '').trim();
+        const repSecondSurname = String(data.get('repSecondSurname') ?? '').trim();
 
         const businessAddress = String(data.get('businessAddress') ?? '').trim();
         const department = String(data.get('department') ?? '').trim();
@@ -790,6 +946,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           ?.files?.[0];
         const ivaBackFile = (document.getElementById('doc-iva-back') as HTMLInputElement | null)
           ?.files?.[0];
+        const constitutionPdfFile = constitutionPdfInput?.files?.[0];
 
         if (
           !name ||
@@ -798,8 +955,6 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           password.length < 6 ||
           !personType ||
           !isTaxpayer ||
-          !firstName ||
-          !firstSurname ||
           !businessAddress ||
           !department ||
           !municipality ||
@@ -814,6 +969,29 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           return;
         }
 
+        if (personType === 'natural') {
+          if (!firstName || !firstSurname) {
+            showError('Ingresa al menos el primer nombre y primer apellido.');
+            return;
+          }
+        } else if (personType === 'juridica') {
+          if (
+            !repFirstName ||
+            !repMiddleName ||
+            !repFirstSurname ||
+            !repSecondSurname
+          ) {
+            showError(
+              'Completa los cuatro campos del representante legal (primer nombre, segundo nombre, primer apellido y segundo apellido).'
+            );
+            return;
+          }
+          if (!constitutionPdfFile || !isPdfFile(constitutionPdfFile)) {
+            showError('Sube la escritura de constitución de la persona jurídica en formato PDF.');
+            return;
+          }
+        }
+
         const existing = readSavedBusinesses();
         const duplicateSlug = existing.some((item) => item.slug === slug);
         if (duplicateSlug) {
@@ -823,13 +1001,17 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
 
         let documents: RegisteredBusinessProfile['documents'];
         try {
-          const [duiFront, duiBack, nitPhoto, ivaFront, ivaBack] = await Promise.all([
-            readFileAsDataUrl(duiFrontFile),
-            readFileAsDataUrl(duiBackFile),
-            readFileAsDataUrl(nitFile),
-            ivaFrontFile ? readFileAsDataUrl(ivaFrontFile) : Promise.resolve(null),
-            ivaBackFile ? readFileAsDataUrl(ivaBackFile) : Promise.resolve(null),
-          ]);
+          const [duiFront, duiBack, nitPhoto, ivaFront, ivaBack, constitutionPdf] =
+            await Promise.all([
+              readFileAsDataUrl(duiFrontFile),
+              readFileAsDataUrl(duiBackFile),
+              readFileAsDataUrl(nitFile),
+              ivaFrontFile ? readFileAsDataUrl(ivaFrontFile) : Promise.resolve(null),
+              ivaBackFile ? readFileAsDataUrl(ivaBackFile) : Promise.resolve(null),
+              personType === 'juridica' && constitutionPdfFile
+                ? readFileAsDataUrl(constitutionPdfFile)
+                : Promise.resolve(null),
+            ]);
 
           documents = {
             duiFront,
@@ -837,11 +1019,38 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
             nitPhoto,
             ivaFront,
             ivaBack,
+            constitutionPdf,
           };
         } catch {
-          showError('Hubo un problema al leer las imágenes de los documentos. Intenta de nuevo.');
+          showError('Hubo un problema al leer los archivos adjuntos. Intenta de nuevo.');
           return;
         }
+
+        const personName: PersonNameParts | null =
+          personType === 'natural'
+            ? {
+                firstName,
+                middleName,
+                firstSurname,
+                secondSurname,
+                fullName: [firstName, middleName, firstSurname, secondSurname]
+                  .filter(Boolean)
+                  .join(' '),
+              }
+            : null;
+
+        const legalRepresentative: PersonNameParts | null =
+          personType === 'juridica'
+            ? {
+                firstName: repFirstName,
+                middleName: repMiddleName,
+                firstSurname: repFirstSurname,
+                secondSurname: repSecondSurname,
+                fullName: [repFirstName, repMiddleName, repFirstSurname, repSecondSurname]
+                  .filter(Boolean)
+                  .join(' '),
+              }
+            : null;
 
         const newBusiness: RegisteredBusinessProfile = {
           id: `biz-${Date.now()}`,
@@ -849,11 +1058,8 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           slug,
           email,
           personType,
-          firstName,
-          middleName,
-          firstSurname,
-          secondSurname,
-          fullName,
+          personName,
+          legalRepresentative,
           isTaxpayer,
           businessAddress,
           department,
@@ -874,9 +1080,14 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
           window.localStorage.setItem(ACTIVE_STORE_KEY, slug);
         } catch {
           showError(
-            'El registro se completó en memoria, pero el navegador limitó el espacio en localStorage por el peso de las fotos.'
+            'El registro se completó en memoria, pero el navegador limitó el espacio en localStorage por el tamaño de los archivos.'
           );
         }
+
+        const responsibleLabel =
+          personType === 'juridica'
+            ? `Rep. legal: ${legalRepresentative?.fullName ?? ''}`
+            : personName?.fullName ?? '';
 
         const nameOut = document.getElementById('success-business-name');
         const summaryOut = document.getElementById('success-summary');
@@ -886,7 +1097,7 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
 
         if (nameOut) nameOut.textContent = name;
         if (summaryOut) {
-          summaryOut.textContent = `${fullName} · ${municipality}, ${department}.`;
+          summaryOut.textContent = `${responsibleLabel} · ${municipality}, ${department}.`;
         }
         if (slugOut) slugOut.textContent = `/tienda/${slug}`;
         if (adminLink) adminLink.href = `/admin?tienda=${encodeURIComponent(slug)}`;
