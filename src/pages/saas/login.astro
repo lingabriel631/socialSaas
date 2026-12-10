@@ -1,0 +1,240 @@
+---
+import '../../styles/global.css';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión · TuTienda.app</title>
+  </head>
+  <body class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200">
+    <main
+      class="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-5 py-12"
+    >
+      <!-- Encabezado con logotipo oficial TuTienda.app -->
+      <header class="flex flex-col items-center text-center">
+        <a
+          href="/"
+          aria-label="Inicio de TuTienda.app"
+          class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl"
+        >
+          TuTienda<span class="text-slate-400">.app</span>
+        </a>
+
+        <h1 class="mt-6 text-2xl font-bold tracking-tight text-slate-950">
+          Iniciar sesión
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-600">
+          Ingresa con tu correo y contraseña para administrar tu tienda.
+        </p>
+      </header>
+
+      <!-- Formulario de acceso -->
+      <form id="login-form" class="mt-8 w-full space-y-5" novalidate>
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <div>
+            <label for="login-email" class="block text-xs font-bold text-slate-800">
+              Correo electrónico *
+            </label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="hola@tunegocio.com"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-slate-800">
+              Contraseña *
+            </label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+        </section>
+
+        <!-- Mensaje de error -->
+        <p
+          id="login-error"
+          role="alert"
+          class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
+        ></p>
+
+        <!-- Botones con el estilo de la portada -->
+        <div class="flex flex-col gap-3.5 pt-1">
+          <button
+            type="submit"
+            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
+          >
+            Iniciar sesión
+          </button>
+
+          <a
+            href="/saas/registro"
+            class="flex h-12 w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-white px-6 text-base font-bold text-slate-950 transition hover:bg-slate-50 active:scale-[0.99]"
+          >
+            Crear cuenta
+          </a>
+        </div>
+      </form>
+
+      <!-- Negocios guardados en localStorage para acceso rápido en desarrollo -->
+      <section
+        id="saved-stores-box"
+        class="mt-8 hidden w-full rounded-2xl border border-slate-200 bg-white p-4"
+      >
+        <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+          Cuentas registradas en este navegador
+        </h2>
+        <ul id="saved-stores-list" class="mt-3 space-y-2"></ul>
+      </section>
+
+      <footer class="mt-8 text-center text-xs text-slate-500">
+        <a href="/" class="font-medium underline-offset-4 hover:text-slate-900 hover:underline">
+          ← Volver a la pantalla de bienvenida
+        </a>
+      </footer>
+    </main>
+
+    <script>
+      interface StoredBusinessAccount {
+        id: string;
+        name: string;
+        slug: string;
+        email: string;
+        password?: string;
+      }
+
+      const STORAGE_KEY = 'saas_custom_stores_v1';
+      const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+      const SESSION_KEY = 'saas_session_email';
+
+      const formEl = document.getElementById('login-form') as HTMLFormElement | null;
+      const emailInput = document.getElementById('login-email') as HTMLInputElement | null;
+      const passwordInput = document.getElementById('login-password') as HTMLInputElement | null;
+      const errorEl = document.getElementById('login-error');
+      const savedBox = document.getElementById('saved-stores-box');
+      const savedList = document.getElementById('saved-stores-list');
+
+      function readAccounts(): StoredBusinessAccount[] {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as StoredBusinessAccount[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function showError(message: string) {
+        if (!errorEl) return;
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+      }
+
+      function clearError() {
+        if (!errorEl) return;
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      }
+
+      function enterBusinessPanel(account: StoredBusinessAccount) {
+        try {
+          window.localStorage.setItem(ACTIVE_STORE_KEY, account.slug);
+          window.localStorage.setItem(SESSION_KEY, account.email);
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+        window.location.href = `/admin?tienda=${encodeURIComponent(account.slug)}`;
+      }
+
+      function renderSavedAccounts() {
+        if (!savedBox || !savedList) return;
+        const accounts = readAccounts();
+
+        if (accounts.length === 0) {
+          savedBox.classList.add('hidden');
+          return;
+        }
+
+        savedList.innerHTML = '';
+        accounts.forEach((acc) => {
+          const li = document.createElement('li');
+          li.className =
+            'flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+
+          const title = document.createElement('p');
+          title.className = 'truncate text-xs font-bold text-slate-900';
+          title.textContent = acc.name;
+
+          const sub = document.createElement('p');
+          sub.className = 'truncate font-mono text-[11px] text-slate-500';
+          sub.textContent = `/tienda/${acc.slug}`;
+
+          info.appendChild(title);
+          info.appendChild(sub);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'shrink-0 cursor-pointer rounded-lg border border-slate-900 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 transition hover:bg-slate-900 hover:text-white';
+          btn.textContent = 'Entrar';
+          btn.addEventListener('click', () => enterBusinessPanel(acc));
+
+          li.appendChild(info);
+          li.appendChild(btn);
+          savedList.appendChild(li);
+        });
+
+        savedBox.classList.remove('hidden');
+      }
+
+      renderSavedAccounts();
+
+      formEl?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        clearError();
+
+        const email = emailInput?.value.trim().toLowerCase() ?? '';
+        const password = passwordInput?.value ?? '';
+
+        if (!email || !password) {
+          showError('Ingresa tu correo electrónico y tu contraseña.');
+          return;
+        }
+
+        const accounts = readAccounts();
+        const match = accounts.find(
+          (acc) =>
+            acc.email.trim().toLowerCase() === email &&
+            (acc.password === undefined || acc.password === password)
+        );
+
+        if (!match) {
+          showError(
+            'No encontramos una cuenta con ese correo y contraseña. Si aún no tienes una, crea tu cuenta.'
+          );
+          return;
+        }
+
+        enterBusinessPanel(match);
+      });
+    </script>
+  </body>
+</html>
