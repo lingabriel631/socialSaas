@@ -542,3 +542,609 @@ const IVA_FIELDS: DocumentFieldConfig[] = [
                     id={field.id}
                     name={field.name}
                     type="file"
+                    accept="image/*"
+                    data-doc-input
+                    class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+                  />
+                  <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
+                    <img
+                      alt={`Vista previa ${field.label}`}
+                      data-doc-preview-img
+                      class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <span
+                      data-doc-file-name
+                      class="truncate text-[11px] font-medium text-slate-600"
+                    ></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <!-- Campo exclusivo Persona Jurídica: Escritura de constitución (PDF) -->
+          <div id="constitution-pdf-box" class="hidden space-y-2.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Escritura de constitución de la persona jurídica (PDF) *
+            </span>
+            <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
+              <label for="doc-constitution-pdf" class="block text-xs font-semibold text-slate-800">
+                Archivo PDF de escritura de constitución *
+              </label>
+              <input
+                id="doc-constitution-pdf"
+                name="constitutionPdf"
+                type="file"
+                accept="application/pdf,.pdf"
+                class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+              />
+              <p
+                id="constitution-pdf-name"
+                class="mt-2 hidden truncate text-[11px] font-medium text-slate-600"
+              ></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mensaje de error -->
+        <p
+          id="register-error"
+          role="alert"
+          class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
+        ></p>
+
+        <!-- Botón principal -->
+        <div class="pt-1">
+          <button
+            type="submit"
+            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99] sm:w-1/3"
+          >
+            Crear cuenta
+          </button>
+        </div>
+      </form>
+
+      <!-- Confirmación al registrar el negocio -->
+      <section
+        id="register-success"
+        class="mt-8 hidden space-y-5 rounded-2xl border border-slate-200 bg-white p-6 text-center"
+      >
+        <p class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+          Cuenta creada
+        </p>
+        <h2 id="success-business-name" class="text-2xl font-bold text-slate-950"></h2>
+        <p id="success-summary" class="text-sm text-slate-600"></p>
+
+        <div class="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
+          Enlace de tienda asignado:
+          <span id="success-slug-url" class="ml-1 font-mono font-bold text-slate-950"></span>
+        </div>
+
+        <div class="flex flex-col gap-3 pt-1">
+          <a
+            id="go-admin-link"
+            href="/admin"
+            class="flex h-12 w-full items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500"
+          >
+            Ir al panel de mi negocio
+          </a>
+
+          <a
+            id="go-store-link"
+            href="/tienda/costa-azul"
+            class="flex h-12 w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-white px-6 text-base font-bold text-slate-950 transition hover:bg-slate-50"
+          >
+            Ver mi enlace de tienda
+          </a>
+        </div>
+      </section>
+
+      <footer class="mt-8 text-center text-xs text-slate-500">
+        <a href="/" class="font-medium underline-offset-4 hover:text-slate-900 hover:underline">
+          ← Volver a la pantalla de bienvenida
+        </a>
+      </footer>
+    </div>
+
+    <script>
+      interface DocumentFileData {
+        fileName: string;
+        dataUrl: string;
+      }
+
+      interface PersonNameParts {
+        firstName: string;
+        middleName: string;
+        firstSurname: string;
+        secondSurname: string;
+        fullName: string;
+      }
+
+      interface RegisteredBusinessProfile {
+        id: string;
+        name: string;
+        slug: string;
+        email: string;
+        personType: 'natural' | 'juridica';
+        personName: PersonNameParts | null;
+        legalRepresentative: PersonNameParts | null;
+        isTaxpayer: 'si' | 'no';
+        businessAddress: string;
+        department: string;
+        municipality: string;
+        socials: {
+          facebook: string;
+          instagram: string;
+          tiktok: string;
+          whatsapp: string;
+        };
+        documents: {
+          duiFront: DocumentFileData | null;
+          duiBack: DocumentFileData | null;
+          nitPhoto: DocumentFileData | null;
+          ivaFront: DocumentFileData | null;
+          ivaBack: DocumentFileData | null;
+          constitutionPdf: DocumentFileData | null;
+        };
+        status: 'prueba';
+        createdAt: string;
+      }
+
+      const STORAGE_KEY = 'saas_custom_stores_v1';
+      const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+
+      const formEl = document.getElementById('register-business-form') as HTMLFormElement | null;
+      const nameInput = document.getElementById('business-name') as HTMLInputElement | null;
+      const slugInput = document.getElementById('business-slug') as HTMLInputElement | null;
+      const slugPreview = document.getElementById('slug-preview');
+
+      const personTypeSelect = document.getElementById('person-type') as HTMLSelectElement | null;
+      const isTaxpayerSelect = document.getElementById('is-taxpayer') as HTMLSelectElement | null;
+      const naturalFieldsBox = document.getElementById('natural-person-fields');
+      const legalRepFieldsBox = document.getElementById('legal-representative-fields');
+      const nitDocBox = document.getElementById('nit-doc-box');
+      const ivaDocBox = document.getElementById('iva-doc-box');
+      const constitutionPdfBox = document.getElementById('constitution-pdf-box');
+
+      const firstNameInput = document.getElementById('first-name') as HTMLInputElement | null;
+      const middleNameInput = document.getElementById('middle-name') as HTMLInputElement | null;
+      const firstSurnameInput = document.getElementById('first-surname') as HTMLInputElement | null;
+      const secondSurnameInput = document.getElementById('second-surname') as HTMLInputElement | null;
+
+      const repFirstNameInput = document.getElementById('rep-first-name') as HTMLInputElement | null;
+      const repMiddleNameInput = document.getElementById('rep-middle-name') as HTMLInputElement | null;
+      const repFirstSurnameInput = document.getElementById('rep-first-surname') as HTMLInputElement | null;
+      const repSecondSurnameInput = document.getElementById('rep-second-surname') as HTMLInputElement | null;
+
+      const nitInput = document.getElementById('doc-nit') as HTMLInputElement | null;
+      const ivaFrontInput = document.getElementById('doc-iva-front') as HTMLInputElement | null;
+      const ivaBackInput = document.getElementById('doc-iva-back') as HTMLInputElement | null;
+      const constitutionPdfInput = document.getElementById(
+        'doc-constitution-pdf'
+      ) as HTMLInputElement | null;
+      const constitutionPdfNameEl = document.getElementById('constitution-pdf-name');
+
+      const departmentSelect = document.getElementById('business-department') as HTMLSelectElement | null;
+      const municipalitySelect = document.getElementById('business-municipality') as HTMLSelectElement | null;
+      const errorEl = document.getElementById('register-error');
+      const successSection = document.getElementById('register-success');
+
+      const rawMunicipios = formEl?.getAttribute('data-municipios');
+      const municipiosByDep: Record<string, string[]> = rawMunicipios
+        ? (JSON.parse(rawMunicipios) as Record<string, string[]>)
+        : {};
+
+      let manualSlugEdited = false;
+
+      function hideTaxDocsForNonTaxpayerNatural(): boolean {
+        return personTypeSelect?.value === 'natural' && isTaxpayerSelect?.value === 'no';
+      }
+
+      function syncConditionalFields() {
+        const isJuridica = personTypeSelect?.value === 'juridica';
+        const hideNitAndIva = hideTaxDocsForNonTaxpayerNatural();
+
+        if (naturalFieldsBox) {
+          naturalFieldsBox.classList.toggle('hidden', isJuridica);
+        }
+        if (legalRepFieldsBox) {
+          legalRepFieldsBox.classList.toggle('hidden', !isJuridica);
+        }
+        if (constitutionPdfBox) {
+          constitutionPdfBox.classList.toggle('hidden', !isJuridica);
+        }
+
+        if (nitDocBox) {
+          nitDocBox.classList.toggle('hidden', hideNitAndIva);
+        }
+        if (ivaDocBox) {
+          ivaDocBox.classList.toggle('hidden', hideNitAndIva);
+        }
+
+        if (firstNameInput) firstNameInput.required = !isJuridica;
+        if (firstSurnameInput) firstSurnameInput.required = !isJuridica;
+
+        if (repFirstNameInput) repFirstNameInput.required = isJuridica;
+        if (repMiddleNameInput) repMiddleNameInput.required = isJuridica;
+        if (repFirstSurnameInput) repFirstSurnameInput.required = isJuridica;
+        if (repSecondSurnameInput) repSecondSurnameInput.required = isJuridica;
+        if (constitutionPdfInput) constitutionPdfInput.required = isJuridica;
+
+        if (nitInput) {
+          nitInput.required = !hideNitAndIva;
+          if (hideNitAndIva) {
+            nitInput.value = '';
+            nitInput.dispatchEvent(new Event('change'));
+          }
+        }
+
+        if (hideNitAndIva) {
+          if (ivaFrontInput) {
+            ivaFrontInput.value = '';
+            ivaFrontInput.dispatchEvent(new Event('change'));
+          }
+          if (ivaBackInput) {
+            ivaBackInput.value = '';
+            ivaBackInput.dispatchEvent(new Event('change'));
+          }
+        }
+      }
+
+      personTypeSelect?.addEventListener('change', syncConditionalFields);
+      isTaxpayerSelect?.addEventListener('change', syncConditionalFields);
+      syncConditionalFields();
+
+      constitutionPdfInput?.addEventListener('change', () => {
+        const file = constitutionPdfInput.files?.[0];
+        if (!constitutionPdfNameEl) return;
+        if (!file) {
+          constitutionPdfNameEl.textContent = '';
+          constitutionPdfNameEl.classList.add('hidden');
+          return;
+        }
+        constitutionPdfNameEl.textContent = `Archivo seleccionado: ${file.name}`;
+        constitutionPdfNameEl.classList.remove('hidden');
+      });
+
+      function toSlug(value: string): string {
+        return value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+
+      function updateSlugPreview(rawSlug: string) {
+        const clean = toSlug(rawSlug) || 'tu-negocio';
+        if (slugPreview) {
+          slugPreview.textContent = `/tienda/${clean}`;
+        }
+      }
+
+      nameInput?.addEventListener('input', () => {
+        if (manualSlugEdited || !slugInput) return;
+        const generated = toSlug(nameInput.value);
+        slugInput.value = generated;
+        updateSlugPreview(generated);
+      });
+
+      slugInput?.addEventListener('input', () => {
+        manualSlugEdited = slugInput.value.trim().length > 0;
+        const cleaned = toSlug(slugInput.value);
+        if (!manualSlugEdited && nameInput) {
+          slugInput.value = toSlug(nameInput.value);
+        }
+        updateSlugPreview(cleaned);
+      });
+
+      departmentSelect?.addEventListener('change', () => {
+        if (!municipalitySelect) return;
+        const selectedDep = departmentSelect.value;
+        const list = municipiosByDep[selectedDep] ?? [];
+
+        municipalitySelect.innerHTML = '';
+
+        if (list.length === 0) {
+          municipalitySelect.disabled = true;
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'Primero elige un departamento';
+          municipalitySelect.appendChild(placeholder);
+          return;
+        }
+
+        municipalitySelect.disabled = false;
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'Selecciona un municipio';
+        municipalitySelect.appendChild(defaultOption);
+
+        list.forEach((mun) => {
+          const opt = document.createElement('option');
+          opt.value = mun;
+          opt.textContent = mun;
+          municipalitySelect.appendChild(opt);
+        });
+      });
+
+      function readFileAsDataUrl(file: File): Promise<DocumentFileData> {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            resolve({
+              fileName: file.name,
+              dataUrl: typeof reader.result === 'string' ? reader.result : '',
+            });
+          };
+          reader.onerror = () => reject(new Error(`No se pudo leer el archivo ${file.name}`));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function setupDocumentPreviews() {
+        const inputs = document.querySelectorAll<HTMLInputElement>('input[data-doc-input]');
+        inputs.forEach((input) => {
+          const container = input.parentElement;
+          const box = container?.querySelector<HTMLElement>('[data-doc-preview-box]');
+          const img = container?.querySelector<HTMLImageElement>('[data-doc-preview-img]');
+          const fileNameEl = container?.querySelector<HTMLElement>('[data-doc-file-name]');
+
+          input.addEventListener('change', () => {
+            const file = input.files?.[0];
+            if (!file || !box || !img || !fileNameEl) {
+              box?.classList.add('hidden');
+              box?.classList.remove('flex');
+              return;
+            }
+
+            const objectUrl = URL.createObjectURL(file);
+            img.src = objectUrl;
+            fileNameEl.textContent = file.name;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+          });
+        });
+      }
+
+      setupDocumentPreviews();
+
+      function readSavedBusinesses(): RegisteredBusinessProfile[] {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as RegisteredBusinessProfile[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function showError(message: string) {
+        if (!errorEl) return;
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+      }
+
+      function clearError() {
+        if (!errorEl) return;
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      }
+
+      function isPdfFile(file: File): boolean {
+        return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      }
+
+      formEl?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearError();
+
+        if (!formEl) return;
+        const data = new FormData(formEl);
+
+        const name = String(data.get('businessName') ?? '').trim();
+        const slug = toSlug(String(data.get('slug') ?? '') || name);
+        const email = String(data.get('email') ?? '').trim();
+        const password = String(data.get('password') ?? '');
+
+        const personType = String(data.get('personType') ?? '') as 'natural' | 'juridica' | '';
+        const isTaxpayer = String(data.get('isTaxpayer') ?? '') as 'si' | 'no' | '';
+
+        const firstName = String(data.get('firstName') ?? '').trim();
+        const middleName = String(data.get('middleName') ?? '').trim();
+        const firstSurname = String(data.get('firstSurname') ?? '').trim();
+        const secondSurname = String(data.get('secondSurname') ?? '').trim();
+
+        const repFirstName = String(data.get('repFirstName') ?? '').trim();
+        const repMiddleName = String(data.get('repMiddleName') ?? '').trim();
+        const repFirstSurname = String(data.get('repFirstSurname') ?? '').trim();
+        const repSecondSurname = String(data.get('repSecondSurname') ?? '').trim();
+
+        const businessAddress = String(data.get('businessAddress') ?? '').trim();
+        const department = String(data.get('department') ?? '').trim();
+        const municipality = String(data.get('municipality') ?? '').trim();
+
+        const facebook = String(data.get('facebook') ?? '').trim();
+        const instagram = String(data.get('instagram') ?? '').trim();
+        const tiktok = String(data.get('tiktok') ?? '').trim();
+        const whatsapp = String(data.get('whatsapp') ?? '').trim();
+
+        const duiFrontFile = (document.getElementById('doc-dui-front') as HTMLInputElement | null)
+          ?.files?.[0];
+        const duiBackFile = (document.getElementById('doc-dui-back') as HTMLInputElement | null)
+          ?.files?.[0];
+
+        const hideNitAndIva = personType === 'natural' && isTaxpayer === 'no';
+        const nitFile = hideNitAndIva ? undefined : nitInput?.files?.[0];
+        const ivaFrontFile = hideNitAndIva ? undefined : ivaFrontInput?.files?.[0];
+        const ivaBackFile = hideNitAndIva ? undefined : ivaBackInput?.files?.[0];
+        const constitutionPdfFile = constitutionPdfInput?.files?.[0];
+
+        if (
+          !name ||
+          !slug ||
+          !email ||
+          password.length < 6 ||
+          !personType ||
+          !isTaxpayer ||
+          !businessAddress ||
+          !department ||
+          !municipality ||
+          !whatsapp ||
+          !duiFrontFile ||
+          !duiBackFile
+        ) {
+          showError(
+            'Completa todos los campos obligatorios marcados con *, sube el DUI (frente y revés) y usa una contraseña de al menos 6 caracteres.'
+          );
+          return;
+        }
+
+        if (!hideNitAndIva && !nitFile) {
+          showError('Sube la foto del NIT.');
+          return;
+        }
+
+        if (personType === 'natural') {
+          if (!firstName || !firstSurname) {
+            showError('Ingresa al menos el primer nombre y primer apellido.');
+            return;
+          }
+        } else if (personType === 'juridica') {
+          if (
+            !repFirstName ||
+            !repMiddleName ||
+            !repFirstSurname ||
+            !repSecondSurname
+          ) {
+            showError(
+              'Completa los cuatro campos del representante legal (primer nombre, segundo nombre, primer apellido y segundo apellido).'
+            );
+            return;
+          }
+          if (!constitutionPdfFile || !isPdfFile(constitutionPdfFile)) {
+            showError('Sube la escritura de constitución de la persona jurídica en formato PDF.');
+            return;
+          }
+        }
+
+        const existing = readSavedBusinesses();
+        const duplicateSlug = existing.some((item) => item.slug === slug);
+        if (duplicateSlug) {
+          showError(`El enlace "/tienda/${slug}" ya está en uso. Escribe otro identificador.`);
+          return;
+        }
+
+        let documents: RegisteredBusinessProfile['documents'];
+        try {
+          const [duiFront, duiBack, nitPhoto, ivaFront, ivaBack, constitutionPdf] =
+            await Promise.all([
+              readFileAsDataUrl(duiFrontFile),
+              readFileAsDataUrl(duiBackFile),
+              nitFile ? readFileAsDataUrl(nitFile) : Promise.resolve(null),
+              ivaFrontFile ? readFileAsDataUrl(ivaFrontFile) : Promise.resolve(null),
+              ivaBackFile ? readFileAsDataUrl(ivaBackFile) : Promise.resolve(null),
+              personType === 'juridica' && constitutionPdfFile
+                ? readFileAsDataUrl(constitutionPdfFile)
+                : Promise.resolve(null),
+            ]);
+
+          documents = {
+            duiFront,
+            duiBack,
+            nitPhoto,
+            ivaFront,
+            ivaBack,
+            constitutionPdf,
+          };
+        } catch {
+          showError('Hubo un problema al leer los archivos adjuntos. Intenta de nuevo.');
+          return;
+        }
+
+        const personName: PersonNameParts | null =
+          personType === 'natural'
+            ? {
+                firstName,
+                middleName,
+                firstSurname,
+                secondSurname,
+                fullName: [firstName, middleName, firstSurname, secondSurname]
+                  .filter(Boolean)
+                  .join(' '),
+              }
+            : null;
+
+        const legalRepresentative: PersonNameParts | null =
+          personType === 'juridica'
+            ? {
+                firstName: repFirstName,
+                middleName: repMiddleName,
+                firstSurname: repFirstSurname,
+                secondSurname: repSecondSurname,
+                fullName: [repFirstName, repMiddleName, repFirstSurname, repSecondSurname]
+                  .filter(Boolean)
+                  .join(' '),
+              }
+            : null;
+
+        const newBusiness: RegisteredBusinessProfile = {
+          id: `biz-${Date.now()}`,
+          name,
+          slug,
+          email,
+          personType,
+          personName,
+          legalRepresentative,
+          isTaxpayer,
+          businessAddress,
+          department,
+          municipality,
+          socials: {
+            facebook,
+            instagram,
+            tiktok,
+            whatsapp,
+          },
+          documents,
+          status: 'prueba',
+          createdAt: new Date().toISOString(),
+        };
+
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...existing, newBusiness]));
+          window.localStorage.setItem(ACTIVE_STORE_KEY, slug);
+        } catch {
+          showError(
+            'El registro se completó en memoria, pero el navegador limitó el espacio en localStorage por el tamaño de los archivos.'
+          );
+        }
+
+        const responsibleLabel =
+          personType === 'juridica'
+            ? `Rep. legal: ${legalRepresentative?.fullName ?? ''}`
+            : personName?.fullName ?? '';
+
+        const nameOut = document.getElementById('success-business-name');
+        const summaryOut = document.getElementById('success-summary');
+        const slugOut = document.getElementById('success-slug-url');
+        const adminLink = document.getElementById('go-admin-link') as HTMLAnchorElement | null;
+        const storeLink = document.getElementById('go-store-link') as HTMLAnchorElement | null;
+
+        if (nameOut) nameOut.textContent = name;
+        if (summaryOut) {
+          summaryOut.textContent = `${responsibleLabel} · ${municipality}, ${department}.`;
+        }
+        if (slugOut) slugOut.textContent = `/tienda/${slug}`;
+        if (adminLink) adminLink.href = `/admin?tienda=${encodeURIComponent(slug)}`;
+        if (storeLink) storeLink.href = `/tienda/${encodeURIComponent(slug)}`;
+
+        formEl.classList.add('hidden');
+        successSection?.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    </script>
+  </body>
+</html>
