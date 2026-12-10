@@ -1,5 +1,79 @@
 ---
 import '../../styles/global.css';
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface DocumentFieldConfig {
+  id: string;
+  name: string;
+  label: string;
+  required: boolean;
+}
+
+const PERSON_TYPES: SelectOption[] = [
+  { value: 'natural', label: 'Natural' },
+  { value: 'juridica', label: 'Jurídica' },
+];
+
+const TAXPAYER_OPTIONS: SelectOption[] = [
+  { value: 'si', label: 'Sí' },
+  { value: 'no', label: 'No' },
+];
+
+const DEPARTAMENTOS_MUNICIPIOS: Record<string, string[]> = {
+  Ahuachapán: ['Ahuachapán Norte', 'Ahuachapán Centro', 'Ahuachapán Sur'],
+  Cabañas: ['Cabañas Este', 'Cabañas Oeste'],
+  Chalatenango: ['Chalatenango Norte', 'Chalatenango Centro', 'Chalatenango Sur'],
+  Cuscatlán: ['Cuscatlán Norte', 'Cuscatlán Sur'],
+  'La Libertad': [
+    'La Libertad Norte',
+    'La Libertad Centro',
+    'La Libertad Oeste',
+    'La Libertad Este',
+    'La Libertad Costa',
+    'La Libertad Sur',
+  ],
+  'La Paz': ['La Paz Oeste', 'La Paz Centro', 'La Paz Este'],
+  'La Unión': ['La Unión Norte', 'La Unión Sur'],
+  Morazán: ['Morazán Norte', 'Morazán Sur'],
+  'San Miguel': ['San Miguel Norte', 'San Miguel Centro', 'San Miguel Oeste'],
+  'San Salvador': [
+    'San Salvador Norte',
+    'San Salvador Oeste',
+    'San Salvador Este',
+    'San Salvador Centro',
+    'San Salvador Sur',
+  ],
+  'San Vicente': ['San Vicente Norte', 'San Vicente Sur'],
+  'Santa Ana': [
+    'Santa Ana Norte',
+    'Santa Ana Centro',
+    'Santa Ana Este',
+    'Santa Ana Oeste',
+  ],
+  Sonsonate: [
+    'Sonsonate Norte',
+    'Sonsonate Centro',
+    'Sonsonate Este',
+    'Sonsonate Oeste',
+  ],
+  Usulután: ['Usulután Norte', 'Usulután Este', 'Usulután Oeste'],
+};
+
+const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
+
+const DUI_FIELDS: DocumentFieldConfig[] = [
+  { id: 'doc-dui-front', name: 'duiFront', label: 'DUI · Frente', required: true },
+  { id: 'doc-dui-back', name: 'duiBack', label: 'DUI · Revés', required: true },
+];
+
+const IVA_FIELDS: DocumentFieldConfig[] = [
+  { id: 'doc-iva-front', name: 'ivaFront', label: 'Tarjeta de IVA · Frente', required: false },
+  { id: 'doc-iva-back', name: 'ivaBack', label: 'Tarjeta de IVA · Revés', required: false },
+];
 ---
 
 <!doctype html>
@@ -7,12 +81,10 @@ import '../../styles/global.css';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Iniciar sesión · TuTienda.app</title>
+    <title>Crear cuenta · TuTienda.app</title>
   </head>
   <body class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200">
-    <main
-      class="flex min-h-dvh w-full flex-col items-center justify-center px-5 py-12"
-    >
+    <div class="mx-auto w-full max-w-4xl px-5 py-10 sm:py-12">
       <!-- Encabezado con logotipo oficial TuTienda.app -->
       <header class="flex flex-col items-center text-center">
         <a
@@ -24,204 +96,449 @@ import '../../styles/global.css';
         </a>
 
         <h1 class="mt-6 text-2xl font-bold tracking-tight text-slate-950">
-          Iniciar sesión
+          Crea la cuenta de tu negocio
         </h1>
         <p class="mt-1.5 text-sm text-slate-600">
-          Ingresa con tu correo y contraseña para administrar tu tienda.
+          Completa los datos para preparar tu enlace de tienda y tu panel de control.
         </p>
       </header>
 
-      <!-- Formulario de acceso (ancho de un tercio en pantallas sm+) -->
-      <form id="login-form" class="mt-8 w-full space-y-5 sm:w-1/3" novalidate>
-        <section class="w-full space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <div class="w-full">
-            <label for="login-email" class="block text-xs font-bold text-slate-800">
-              Correo electrónico *
+      <!-- Formulario de registro -->
+      <form
+        id="register-business-form"
+        data-municipios={JSON.stringify(DEPARTAMENTOS_MUNICIPIOS)}
+        class="mt-8 space-y-6"
+        novalidate
+      >
+        <!-- Bloque 1: Acceso y enlace -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            1. Acceso y enlace de tienda
+          </h2>
+
+          <div>
+            <label for="business-name" class="block text-xs font-bold text-slate-800">
+              Nombre del negocio *
             </label>
             <input
-              id="login-email"
-              name="email"
-              type="email"
+              id="business-name"
+              name="businessName"
+              type="text"
               required
-              autocomplete="email"
-              placeholder="hola@tunegocio.com"
-              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              placeholder="Ej. Costa Azul"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
             />
           </div>
 
-          <div class="w-full">
-            <label for="login-password" class="block text-xs font-bold text-slate-800">
-              Contraseña *
+          <div>
+            <label for="business-slug" class="block text-xs font-bold text-slate-800">
+              Identificador de enlace (slug) *
             </label>
             <input
-              id="login-password"
-              name="password"
-              type="password"
+              id="business-slug"
+              name="slug"
+              type="text"
               required
-              autocomplete="current-password"
-              placeholder="Tu contraseña"
-              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              placeholder="costa-azul"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
             />
+            <p class="mt-1.5 text-xs text-slate-500">
+              Tu tienda será:
+              <span id="slug-preview" class="font-mono font-semibold text-slate-800">
+                /tienda/tu-negocio
+              </span>
+            </p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="owner-email" class="block text-xs font-bold text-slate-800">
+                Correo de acceso *
+              </label>
+              <input
+                id="owner-email"
+                name="email"
+                type="email"
+                required
+                placeholder="hola@tunegocio.com"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
+
+            <div>
+              <label for="owner-password" class="block text-xs font-bold text-slate-800">
+                Contraseña *
+              </label>
+              <input
+                id="owner-password"
+                name="password"
+                type="password"
+                required
+                minlength="6"
+                placeholder="Mínimo 6 caracteres"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
           </div>
         </section>
 
-        <!-- Mensaje de error -->
-        <p
-          id="login-error"
-          role="alert"
-          class="hidden w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
-        ></p>
+        <!-- Bloque 2: Datos personales -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            2. Datos personales
+          </h2>
 
-        <!-- Botón de inicio de sesión -->
-        <div class="w-full pt-1">
-          <button
-            type="submit"
-            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-base font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
-          >
-            Iniciar sesión
-          </button>
-        </div>
-      </form>
+          <div class="space-y-4">
+            <div>
+              <label for="person-type" class="block text-xs font-bold text-slate-800">
+                Tipo de persona *
+              </label>
+              <select
+                id="person-type"
+                name="personType"
+                required
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              >
+                <option value="">Selecciona una opción</option>
+                {PERSON_TYPES.map((item) => (
+                  <option value={item.value}>{item.label}</option>
+                ))}
+              </select>
+            </div>
 
-      <!-- Negocios guardados en localStorage para acceso rápido en desarrollo -->
-      <section
-        id="saved-stores-box"
-        class="mt-8 hidden w-full rounded-2xl border border-slate-200 bg-white p-4 sm:w-1/3"
-      >
-        <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-          Cuentas registradas en este navegador
-        </h2>
-        <ul id="saved-stores-list" class="mt-3 space-y-2"></ul>
-      </section>
-    </main>
+            <div>
+              <label for="is-taxpayer" class="block text-xs font-bold text-slate-800">
+                Es contribuyente *
+              </label>
+              <select
+                id="is-taxpayer"
+                name="isTaxpayer"
+                required
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              >
+                <option value="">Selecciona una opción</option>
+                {TAXPAYER_OPTIONS.map((item) => (
+                  <option value={item.value}>{item.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-    <script>
-      interface StoredBusinessAccount {
-        id: string;
-        name: string;
-        slug: string;
-        email: string;
-        password?: string;
-      }
+          <!-- Campos para Persona Natural -->
+          <div id="natural-person-fields" class="space-y-4">
+            <div>
+              <label for="first-name" class="block text-xs font-bold text-slate-800">
+                Primer nombre *
+              </label>
+              <input
+                id="first-name"
+                name="firstName"
+                type="text"
+                required
+                placeholder="Ej. Ana"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-      const STORAGE_KEY = 'saas_custom_stores_v1';
-      const ACTIVE_STORE_KEY = 'saas_active_store_slug';
-      const SESSION_KEY = 'saas_session_email';
+            <div>
+              <label for="middle-name" class="block text-xs font-bold text-slate-800">
+                Segundo nombre
+              </label>
+              <input
+                id="middle-name"
+                name="middleName"
+                type="text"
+                placeholder="Ej. María"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-      const formEl = document.getElementById('login-form') as HTMLFormElement | null;
-      const emailInput = document.getElementById('login-email') as HTMLInputElement | null;
-      const passwordInput = document.getElementById('login-password') as HTMLInputElement | null;
-      const errorEl = document.getElementById('login-error');
-      const savedBox = document.getElementById('saved-stores-box');
-      const savedList = document.getElementById('saved-stores-list');
+            <div>
+              <label for="first-surname" class="block text-xs font-bold text-slate-800">
+                Primer apellido *
+              </label>
+              <input
+                id="first-surname"
+                name="firstSurname"
+                type="text"
+                required
+                placeholder="Ej. López"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-      function readAccounts(): StoredBusinessAccount[] {
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? (parsed as StoredBusinessAccount[]) : [];
-        } catch {
-          return [];
-        }
-      }
+            <div>
+              <label for="second-surname" class="block text-xs font-bold text-slate-800">
+                Segundo apellido
+              </label>
+              <input
+                id="second-surname"
+                name="secondSurname"
+                type="text"
+                placeholder="Ej. Rivas"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
+          </div>
 
-      function showError(message: string) {
-        if (!errorEl) return;
-        errorEl.textContent = message;
-        errorEl.classList.remove('hidden');
-      }
+          <!-- Campos para Persona Jurídica: Representante legal -->
+          <div id="legal-representative-fields" class="hidden space-y-4 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Representante legal *
+            </span>
 
-      function clearError() {
-        if (!errorEl) return;
-        errorEl.textContent = '';
-        errorEl.classList.add('hidden');
-      }
+            <div>
+              <label for="rep-first-name" class="block text-xs font-bold text-slate-800">
+                Primer nombre *
+              </label>
+              <input
+                id="rep-first-name"
+                name="repFirstName"
+                type="text"
+                placeholder="Ej. Carlos"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-      function enterBusinessPanel(account: StoredBusinessAccount) {
-        try {
-          window.localStorage.setItem(ACTIVE_STORE_KEY, account.slug);
-          window.localStorage.setItem(SESSION_KEY, account.email);
-        } catch {
-          // Ignorar errores de almacenamiento local
-        }
-        window.location.href = `/admin?tienda=${encodeURIComponent(account.slug)}`;
-      }
+            <div>
+              <label for="rep-middle-name" class="block text-xs font-bold text-slate-800">
+                Segundo nombre *
+              </label>
+              <input
+                id="rep-middle-name"
+                name="repMiddleName"
+                type="text"
+                placeholder="Ej. Alberto"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-      function renderSavedAccounts() {
-        if (!savedBox || !savedList) return;
-        const accounts = readAccounts();
+            <div>
+              <label for="rep-first-surname" class="block text-xs font-bold text-slate-800">
+                Primer apellido *
+              </label>
+              <input
+                id="rep-first-surname"
+                name="repFirstSurname"
+                type="text"
+                placeholder="Ej. Hernández"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-        if (accounts.length === 0) {
-          savedBox.classList.add('hidden');
-          return;
-        }
+            <div>
+              <label for="rep-second-surname" class="block text-xs font-bold text-slate-800">
+                Segundo apellido *
+              </label>
+              <input
+                id="rep-second-surname"
+                name="repSecondSurname"
+                type="text"
+                placeholder="Ej. Mendoza"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
+          </div>
+        </section>
 
-        savedList.innerHTML = '';
-        accounts.forEach((acc) => {
-          const li = document.createElement('li');
-          li.className =
-            'flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2';
+        <!-- Bloque 3: Perfil de tu negocio -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            3. Perfil de tu negocio
+          </h2>
 
-          const info = document.createElement('div');
-          info.className = 'min-w-0';
+          <div>
+            <label for="business-address" class="block text-xs font-bold text-slate-800">
+              Dirección del negocio *
+            </label>
+            <input
+              id="business-address"
+              name="businessAddress"
+              type="text"
+              required
+              placeholder="Calle, colonia, número de local o punto de referencia"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+            />
+          </div>
 
-          const title = document.createElement('p');
-          title.className = 'truncate text-xs font-bold text-slate-900';
-          title.textContent = acc.name;
+          <div class="space-y-4">
+            <div>
+              <label for="business-department" class="block text-xs font-bold text-slate-800">
+                Departamento *
+              </label>
+              <select
+                id="business-department"
+                name="department"
+                required
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              >
+                <option value="">Selecciona un departamento</option>
+                {DEPARTAMENTOS.map((dep) => (
+                  <option value={dep}>{dep}</option>
+                ))}
+              </select>
+            </div>
 
-          const sub = document.createElement('p');
-          sub.className = 'truncate font-mono text-[11px] text-slate-500';
-          sub.textContent = `/tienda/${acc.slug}`;
+            <div>
+              <label for="business-municipality" class="block text-xs font-bold text-slate-800">
+                Municipio *
+              </label>
+              <select
+                id="business-municipality"
+                name="municipality"
+                required
+                disabled
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 sm:w-1/3"
+              >
+                <option value="">Primero elige un departamento</option>
+              </select>
+            </div>
+          </div>
 
-          info.appendChild(title);
-          info.appendChild(sub);
+          <div class="space-y-3.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Enlaces a las redes sociales del negocio
+            </span>
 
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className =
-            'shrink-0 cursor-pointer rounded-lg border border-slate-900 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 transition hover:bg-slate-900 hover:text-white';
-          btn.textContent = 'Entrar';
-          btn.addEventListener('click', () => enterBusinessPanel(acc));
+            <div>
+              <label for="social-facebook" class="block text-xs font-medium text-slate-600">
+                Facebook
+              </label>
+              <input
+                id="social-facebook"
+                name="facebook"
+                type="url"
+                placeholder="https://facebook.com/tunegocio"
+                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-          li.appendChild(info);
-          li.appendChild(btn);
-          savedList.appendChild(li);
-        });
+            <div>
+              <label for="social-instagram" class="block text-xs font-medium text-slate-600">
+                Instagram
+              </label>
+              <input
+                id="social-instagram"
+                name="instagram"
+                type="url"
+                placeholder="https://instagram.com/tunegocio"
+                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-        savedBox.classList.remove('hidden');
-      }
+            <div>
+              <label for="social-tiktok" class="block text-xs font-medium text-slate-600">
+                TikTok
+              </label>
+              <input
+                id="social-tiktok"
+                name="tiktok"
+                type="url"
+                placeholder="https://tiktok.com/@tunegocio"
+                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
 
-      renderSavedAccounts();
+            <div>
+              <label for="social-whatsapp" class="block text-xs font-medium text-slate-600">
+                WhatsApp *
+              </label>
+              <input
+                id="social-whatsapp"
+                name="whatsapp"
+                type="text"
+                required
+                placeholder="https://wa.me/50370000000 o +503 7000-0000"
+                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:w-1/3"
+              />
+            </div>
+          </div>
+        </section>
 
-      formEl?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        clearError();
+        <!-- Bloque 4: Documentos -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            4. Documentos
+          </h2>
 
-        const email = emailInput?.value.trim().toLowerCase() ?? '';
-        const password = passwordInput?.value ?? '';
+          <!-- DUI: frente y revés -->
+          <div class="space-y-2.5">
+            <span class="block text-xs font-bold text-slate-800">
+              DUI (frente y revés) *
+            </span>
+            <div class="space-y-3.5">
+              {DUI_FIELDS.map((field) => (
+                <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
+                  <label for={field.id} class="block text-xs font-semibold text-slate-800">
+                    {field.label} {field.required ? '*' : ''}
+                  </label>
+                  <input
+                    id={field.id}
+                    name={field.name}
+                    type="file"
+                    accept="image/*"
+                    required={field.required}
+                    data-doc-input
+                    class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+                  />
+                  <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
+                    <img
+                      alt={`Vista previa ${field.label}`}
+                      data-doc-preview-img
+                      class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <span
+                      data-doc-file-name
+                      class="truncate text-[11px] font-medium text-slate-600"
+                    ></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-        if (!email || !password) {
-          showError('Ingresa tu correo electrónico y tu contraseña.');
-          return;
-        }
+          <!-- NIT -->
+          <div id="nit-doc-box" class="space-y-2.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">NIT *</span>
+            <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
+              <label for="doc-nit" class="block text-xs font-semibold text-slate-800">
+                NIT · Foto del documento *
+              </label>
+              <input
+                id="doc-nit"
+                name="nitPhoto"
+                type="file"
+                accept="image/*"
+                required
+                data-doc-input
+                class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+              />
+              <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
+                <img
+                  alt="Vista previa NIT"
+                  data-doc-preview-img
+                  class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                />
+                <span
+                  data-doc-file-name
+                  class="truncate text-[11px] font-medium text-slate-600"
+                ></span>
+              </div>
+            </div>
+          </div>
 
-        const accounts = readAccounts();
-        const match = accounts.find(
-          (acc) =>
-            acc.email.trim().toLowerCase() === email &&
-            (acc.password === undefined || acc.password === password)
-        );
-
-        if (!match) {
-          showError(
-            'No encontramos una cuenta con ese correo y contraseña.'
-          );
-          return;
-        }
-
-        enterBusinessPanel(match);
-      });
-    </script>
-  </body>
-</html>
+          <!-- Tarjeta de IVA: frente y revés -->
+          <div id="iva-doc-box" class="space-y-2.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Tarjeta de IVA (frente y revés)
+            </span>
+            <div class="space-y-3.5">
+              {IVA_FIELDS.map((field) => (
+                <div class="w-full rounded-xl border border-dashed border-slate-300 p-3 sm:w-1/3">
+                  <label for={field.id} class="block text-xs font-semibold text-slate-800">
+                    {field.label}
+                  </label>
+                  <input
+                    id={field.id}
+                    name={field.name}
+                    type="file"
