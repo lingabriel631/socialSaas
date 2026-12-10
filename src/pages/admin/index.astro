@@ -1,44 +1,703 @@
 ---
-import AdminLayout from '../../layouts/AdminLayout.astro';
-import OrdersPanel from '../../components/admin/OrdersPanel.astro';
-import { DEMO_ORDERS } from '../../data/demoOrders';
-import { DEMO_STORES } from '../../data/demo_stores';
+import '../styles/global.css';
 
-const store = DEMO_STORES['costa-azul'];
-const totalOrders = DEMO_ORDERS.length;
-const pendingCount = DEMO_ORDERS.filter((o) => o.status === 'pendiente').length;
-const revenueTotal = DEMO_ORDERS
-  .filter((o) => o.status !== 'cancelado')
-  .reduce((sum, item) => sum + item.total, 0);
+interface OrderStatusOption {
+  value: 'pendiente' | 'confirmado' | 'enviado' | 'entregado';
+  label: string;
+}
+
+const ORDER_STATUSES: OrderStatusOption[] = [
+  { value: 'pendiente', label: 'Pendiente' },
+  { value: 'confirmado', label: 'Confirmado' },
+  { value: 'enviado', label: 'Enviado' },
+  { value: 'entregado', label: 'Entregado' },
+];
 ---
 
-<AdminLayout
-  title={`Control de Negocio · ${store.name}`}
-  storeName={store.name}
-  storeSlug={store.slug}
->
-  <section aria-label="Indicadores del negocio" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-      <p class="text-xs font-medium text-slate-500">Pedidos registrados</p>
-      <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{totalOrders}</p>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel del negocio · TuTienda.app</title>
+  </head>
+  <body class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200">
+    <div class="mx-auto w-full max-w-5xl px-5 py-8 sm:py-10">
+      <!-- Barra superior minimalista con logotipo oficial TuTienda.app -->
+      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <a
+            href="/"
+            aria-label="Inicio de TuTienda.app"
+            class="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl"
+          >
+            TuTienda<span class="text-slate-400">.app</span>
+          </a>
+          <p class="mt-0.5 text-xs font-medium text-slate-500">
+            Panel de administración del negocio
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select
+            id="store-switcher"
+            aria-label="Seleccionar negocio activo"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-950 focus:outline-none"
+          ></select>
+
+          <a
+            id="view-public-store-btn"
+            href="/tienda/costa-azul"
+            class="rounded-xl border-2 border-slate-950 bg-white px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-slate-50"
+          >
+            Ver tienda
+          </a>
+
+          <a
+            href="/saas/login"
+            class="rounded-xl bg-slate-400 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-500"
+          >
+            Cambiar cuenta
+          </a>
+        </div>
+      </header>
+
+      <!-- Encabezado del negocio cliente -->
+      <section class="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+        <div>
+          <p id="store-location-badge" class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            El Salvador
+          </p>
+          <h1 id="store-title" class="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+            Cargando negocio...
+          </h1>
+          <p id="store-meta" class="mt-1 text-xs text-slate-600"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="copy-store-link-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 transition hover:border-slate-950"
+          >
+            Copiar enlace
+          </button>
+          <a
+            id="whatsapp-quick-link"
+            href="https://wa.me/50370000000"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800"
+          >
+            WhatsApp de pedidos
+          </a>
+        </div>
+      </section>
+
+      <!-- Métricas clave del día -->
+      <section class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-xs font-semibold text-slate-500">Pedidos activos</p>
+          <p id="metric-active-orders" class="mt-1 text-2xl font-extrabold text-slate-950">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-xs font-semibold text-slate-500">Por confirmar</p>
+          <p id="metric-pending-orders" class="mt-1 text-2xl font-extrabold text-slate-950">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-xs font-semibold text-slate-500">Productos (4:5)</p>
+          <p id="metric-products-count" class="mt-1 text-2xl font-extrabold text-slate-950">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-xs font-semibold text-slate-500">Cobros habilitados</p>
+          <p id="metric-payments-count" class="mt-1 text-sm font-bold text-slate-950">
+            Transferencia · Link · Contra entrega
+          </p>
+        </div>
+      </section>
+
+      <!-- Cuerpo principal: Pedidos y Catálogo -->
+      <div class="mt-8 grid gap-8 lg:grid-cols-12">
+        <!-- Columna izquierda: Pedidos recientes (7 cols) -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-950">Pedidos de clientes</h2>
+              <p class="text-xs text-slate-500">
+                Actualiza el estado de cada pedido y verifica su método de pago.
+              </p>
+            </div>
+
+            <select
+              id="order-filter-select"
+              aria-label="Filtrar pedidos por estado"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="todos">Todos los estados</option>
+              {ORDER_STATUSES.map((st) => (
+                <option value={st.value}>{st.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div id="orders-container" class="space-y-3"></div>
+        </section>
+
+        <!-- Columna derecha: Productos en formato 4:5 y cobros (5 cols) -->
+        <div class="space-y-6 lg:col-span-5">
+          <!-- Agregar producto rápido -->
+          <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 class="text-base font-bold text-slate-950">Nuevo producto (formato 4:5)</h2>
+
+            <form id="add-product-form" class="space-y-3.5" novalidate>
+              <div>
+                <label for="product-title" class="block text-xs font-bold text-slate-800">
+                  Nombre del producto *
+                </label>
+                <input
+                  id="product-title"
+                  name="title"
+                  type="text"
+                  required
+                  placeholder="Ej. Bolso tejido Los Cóbanos"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="product-price" class="block text-xs font-bold text-slate-800">
+                    Precio (USD) *
+                  </label>
+                  <input
+                    id="product-price"
+                    name="price"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    placeholder="28.00"
+                    class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="product-stock" class="block text-xs font-bold text-slate-800">
+                    Disponibles *
+                  </label>
+                  <input
+                    id="product-stock"
+                    name="stock"
+                    type="number"
+                    min="0"
+                    required
+                    placeholder="10"
+                    class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <p
+                id="product-error"
+                role="alert"
+                class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
+              ></p>
+
+              <button
+                type="submit"
+                class="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-5 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
+              >
+                Agregar al catálogo
+              </button>
+            </form>
+          </section>
+
+          <!-- Lista de productos con proporción 4:5 -->
+          <section class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 class="text-base font-bold text-slate-950">Catálogo actual</h2>
+            <div id="products-container" class="space-y-3"></div>
+          </section>
+
+          <!-- Métodos de cobro activos -->
+          <section class="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 class="text-sm font-bold text-slate-950">Métodos de cobro configurados</h2>
+            <p class="text-xs text-slate-500">
+              Flujo sin cobro directo con tarjeta en tienda:
+            </p>
+            <ul id="payment-methods-list" class="space-y-1.5 pt-1 text-xs font-semibold text-slate-800">
+              <li class="rounded-xl bg-slate-50 px-3 py-2">Transferencia bancaria</li>
+              <li class="rounded-xl bg-slate-50 px-3 py-2">Link de pago</li>
+              <li class="rounded-xl bg-slate-50 px-3 py-2">Pago contra entrega</li>
+            </ul>
+          </section>
+        </div>
+      </div>
     </div>
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-      <p class="text-xs font-medium text-slate-500">Pendientes de atender</p>
-      <p class="mt-1 text-2xl font-bold text-amber-700 tabular-nums">{pendingCount}</p>
-    </div>
+    <script>
+      type OrderStatus = 'pendiente' | 'confirmado' | 'enviado' | 'entregado';
+      type PaymentMethod = 'Transferencia bancaria' | 'Link de pago' | 'Pago contra entrega';
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-      <p class="text-xs font-medium text-slate-500">Monto acumulado en órdenes</p>
-      <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
-        {store.currencySymbol}{revenueTotal.toFixed(2)}
-      </p>
-    </div>
-  </section>
+      interface BusinessRecord {
+        id?: string;
+        name: string;
+        slug: string;
+        email?: string;
+        department?: string;
+        municipality?: string;
+        businessAddress?: string;
+        socials?: {
+          whatsapp?: string;
+        };
+      }
 
-  <OrdersPanel
-    initialOrders={DEMO_ORDERS}
-    storeSlug={store.slug}
-    currencySymbol={store.currencySymbol}
-  />
-</AdminLayout>
+      interface CustomerOrder {
+        id: string;
+        customerName: string;
+        summary: string;
+        total: number;
+        paymentMethod: PaymentMethod;
+        status: OrderStatus;
+        createdAt: string;
+      }
+
+      interface StoreProductItem {
+        id: string;
+        title: string;
+        price: number;
+        stock: number;
+        active: boolean;
+      }
+
+      const STORES_KEY = 'saas_custom_stores_v1';
+      const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+
+      const DEFAULT_ORDERS: CustomerOrder[] = [
+        {
+          id: 'ORD-1042',
+          customerName: 'Valeria Menjívar',
+          summary: '1x Bolso tejido Los Cóbanos',
+          total: 28.0,
+          paymentMethod: 'Transferencia bancaria',
+          status: 'pendiente',
+          createdAt: 'Hoy · 14:20',
+        },
+        {
+          id: 'ORD-1041',
+          customerName: 'Ricardo Escobar',
+          summary: '2x Camino de mesa artesanal',
+          total: 44.0,
+          paymentMethod: 'Pago contra entrega',
+          status: 'confirmado',
+          createdAt: 'Hoy · 11:05',
+        },
+        {
+          id: 'ORD-1040',
+          customerName: 'Sofía Recinos',
+          summary: '1x Estuche costero',
+          total: 16.5,
+          paymentMethod: 'Link de pago',
+          status: 'enviado',
+          createdAt: 'Ayer · 17:45',
+        },
+      ];
+
+      const DEFAULT_PRODUCTS: StoreProductItem[] = [
+        {
+          id: 'prod-1',
+          title: 'Bolso tejido Los Cóbanos',
+          price: 28.0,
+          stock: 8,
+          active: true,
+        },
+        {
+          id: 'prod-2',
+          title: 'Camino de mesa artesanal',
+          price: 22.0,
+          stock: 12,
+          active: true,
+        },
+      ];
+
+      const switcherEl = document.getElementById('store-switcher') as HTMLSelectElement | null;
+      const viewStoreBtn = document.getElementById('view-public-store-btn') as HTMLAnchorElement | null;
+      const storeLocationBadge = document.getElementById('store-location-badge');
+      const storeTitleEl = document.getElementById('store-title');
+      const storeMetaEl = document.getElementById('store-meta');
+      const copyLinkBtn = document.getElementById('copy-store-link-btn') as HTMLButtonElement | null;
+      const whatsappQuickLink = document.getElementById('whatsapp-quick-link') as HTMLAnchorElement | null;
+
+      const orderFilterSelect = document.getElementById('order-filter-select') as HTMLSelectElement | null;
+      const ordersContainer = document.getElementById('orders-container');
+
+      const addProductForm = document.getElementById('add-product-form') as HTMLFormElement | null;
+      const productErrorEl = document.getElementById('product-error');
+      const productsContainer = document.getElementById('products-container');
+
+      const metricActiveOrders = document.getElementById('metric-active-orders');
+      const metricPendingOrders = document.getElementById('metric-pending-orders');
+      const metricProductsCount = document.getElementById('metric-products-count');
+
+      function readStores(): BusinessRecord[] {
+        try {
+          const raw = window.localStorage.getItem(STORES_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as BusinessRecord[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function resolveInitialSlug(stores: BusinessRecord[]): string {
+        const params = new URLSearchParams(window.location.search);
+        const fromQuery = params.get('tienda')?.trim();
+        if (fromQuery) return fromQuery;
+
+        try {
+          const fromStorage = window.localStorage.getItem(ACTIVE_STORE_KEY)?.trim();
+          if (fromStorage) return fromStorage;
+        } catch {
+          // Ignorar errores de almacenamiento
+        }
+
+        return stores[0]?.slug ?? 'costa-azul';
+      }
+
+      const allStores = readStores();
+      let currentSlug = resolveInitialSlug(allStores);
+
+      function ordersStorageKey(slug: string): string {
+        return `saas_orders_${slug}`;
+      }
+
+      function productsStorageKey(slug: string): string {
+        return `saas_products_${slug}`;
+      }
+
+      function loadOrders(slug: string): CustomerOrder[] {
+        try {
+          const raw = window.localStorage.getItem(ordersStorageKey(slug));
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed as CustomerOrder[];
+          }
+          window.localStorage.setItem(ordersStorageKey(slug), JSON.stringify(DEFAULT_ORDERS));
+        } catch {
+          // Ignorar errores de almacenamiento
+        }
+        return [...DEFAULT_ORDERS];
+      }
+
+      function saveOrders(slug: string, items: CustomerOrder[]) {
+        try {
+          window.localStorage.setItem(ordersStorageKey(slug), JSON.stringify(items));
+        } catch {
+          // Ignorar errores de almacenamiento
+        }
+      }
+
+      function loadProducts(slug: string): StoreProductItem[] {
+        try {
+          const raw = window.localStorage.getItem(productsStorageKey(slug));
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed as StoreProductItem[];
+          }
+          window.localStorage.setItem(productsStorageKey(slug), JSON.stringify(DEFAULT_PRODUCTS));
+        } catch {
+          // Ignorar errores de almacenamiento
+        }
+        return [...DEFAULT_PRODUCTS];
+      }
+
+      function saveProducts(slug: string, items: StoreProductItem[]) {
+        try {
+          window.localStorage.setItem(productsStorageKey(slug), JSON.stringify(items));
+        } catch {
+          // Ignorar errores de almacenamiento
+        }
+      }
+
+      let orders: CustomerOrder[] = loadOrders(currentSlug);
+      let products: StoreProductItem[] = loadProducts(currentSlug);
+
+      function buildWhatsappUrl(rawWhatsapp?: string): string {
+        const clean = (rawWhatsapp ?? '').trim();
+        if (clean.startsWith('http://') || clean.startsWith('https://')) {
+          return clean;
+        }
+        const digits = clean.replace(/[^0-9]/g, '');
+        return digits ? `https://wa.me/${digits}` : 'https://wa.me/50370000000';
+      }
+
+      function renderStoreHeader() {
+        const matched = allStores.find((s) => s.slug === currentSlug);
+        const storeName = matched?.name ?? currentSlug;
+        const dep = matched?.department ?? 'El Salvador';
+        const mun = matched?.municipality ?? '';
+
+        if (storeLocationBadge) {
+          storeLocationBadge.textContent = mun ? `${mun}, ${dep}` : dep;
+        }
+        if (storeTitleEl) {
+          storeTitleEl.textContent = storeName;
+        }
+        if (storeMetaEl) {
+          const addressPart = matched?.businessAddress ? ` · ${matched.businessAddress}` : '';
+          storeMetaEl.textContent = `Enlace público: /tienda/${currentSlug}${addressPart}`;
+        }
+        if (viewStoreBtn) {
+          viewStoreBtn.href = `/tienda/${encodeURIComponent(currentSlug)}`;
+        }
+        if (whatsappQuickLink) {
+          whatsappQuickLink.href = buildWhatsappUrl(matched?.socials?.whatsapp);
+        }
+
+        try {
+          window.localStorage.setItem(ACTIVE_STORE_KEY, currentSlug);
+        } catch {
+          // Ignorar errores de almacenamiento
+        }
+      }
+
+      function renderSwitcher() {
+        if (!switcherEl) return;
+        switcherEl.innerHTML = '';
+
+        const options: BusinessRecord[] =
+          allStores.length > 0
+            ? allStores
+            : [{ name: currentSlug, slug: currentSlug, department: 'El Salvador' }];
+
+        options.forEach((store) => {
+          const opt = document.createElement('option');
+          opt.value = store.slug;
+          opt.textContent = store.name;
+          opt.selected = store.slug === currentSlug;
+          switcherEl.appendChild(opt);
+        });
+      }
+
+      function updateMetrics() {
+        const activeCount = orders.filter((o) => o.status !== 'entregado').length;
+        const pendingCount = orders.filter((o) => o.status === 'pendiente').length;
+        if (metricActiveOrders) metricActiveOrders.textContent = String(activeCount);
+        if (metricPendingOrders) metricPendingOrders.textContent = String(pendingCount);
+        if (metricProductsCount) metricProductsCount.textContent = String(products.length);
+      }
+
+      function renderOrders() {
+        if (!ordersContainer) return;
+        const filter = orderFilterSelect?.value ?? 'todos';
+        const filtered =
+          filter === 'todos' ? orders : orders.filter((item) => item.status === filter);
+
+        ordersContainer.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'rounded-xl bg-slate-50 px-4 py-6 text-center text-xs text-slate-500';
+          empty.textContent = 'No hay pedidos en este estado.';
+          ordersContainer.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((order) => {
+          const card = document.createElement('div');
+          card.className =
+            'flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center';
+
+          const left = document.createElement('div');
+          const topLine = document.createElement('div');
+          topLine.className = 'flex flex-wrap items-center gap-2';
+
+          const idBadge = document.createElement('span');
+          idBadge.className = 'font-mono text-xs font-bold text-slate-950';
+          idBadge.textContent = order.id;
+
+          const customer = document.createElement('span');
+          customer.className = 'text-sm font-bold text-slate-900';
+          customer.textContent = order.customerName;
+
+          const paymentTag = document.createElement('span');
+          paymentTag.className = 'rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700';
+          paymentTag.textContent = order.paymentMethod;
+
+          topLine.appendChild(idBadge);
+          topLine.appendChild(customer);
+          topLine.appendChild(paymentTag);
+
+          const detail = document.createElement('p');
+          detail.className = 'mt-1 text-xs text-slate-600';
+          detail.textContent = `${order.summary} · $${order.total.toFixed(2)} · ${order.createdAt}`;
+
+          left.appendChild(topLine);
+          left.appendChild(detail);
+
+          const statusSelect = document.createElement('select');
+          statusSelect.setAttribute('aria-label', `Estado del pedido ${order.id}`);
+          statusSelect.className =
+            'rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-950 focus:outline-none';
+
+          const statuses: { value: OrderStatus; label: string }[] = [
+            { value: 'pendiente', label: 'Pendiente' },
+            { value: 'confirmado', label: 'Confirmado' },
+            { value: 'enviado', label: 'Enviado' },
+            { value: 'entregado', label: 'Entregado' },
+          ];
+
+          statuses.forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st.value;
+            opt.textContent = st.label;
+            opt.selected = order.status === st.value;
+            statusSelect.appendChild(opt);
+          });
+
+          statusSelect.addEventListener('change', () => {
+            order.status = statusSelect.value as OrderStatus;
+            saveOrders(currentSlug, orders);
+            updateMetrics();
+            renderOrders();
+          });
+
+          card.appendChild(left);
+          card.appendChild(statusSelect);
+          ordersContainer.appendChild(card);
+        });
+      }
+
+      function renderProducts() {
+        if (!productsContainer) return;
+        productsContainer.innerHTML = '';
+
+        if (products.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'rounded-xl bg-slate-50 px-4 py-5 text-center text-xs text-slate-500';
+          empty.textContent = 'Aún no has agregado productos.';
+          productsContainer.appendChild(empty);
+          return;
+        }
+
+        products.forEach((prod) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3';
+
+          const mediaAndInfo = document.createElement('div');
+          mediaAndInfo.className = 'flex min-w-0 items-center gap-3';
+
+          const thumb = document.createElement('div');
+          thumb.className =
+            'flex aspect-[4/5] w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-[10px] font-bold text-slate-500';
+          thumb.textContent = '4:5';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+
+          const title = document.createElement('p');
+          title.className = 'truncate text-xs font-bold text-slate-950';
+          title.textContent = prod.title;
+
+          const meta = document.createElement('p');
+          meta.className = 'mt-0.5 text-[11px] text-slate-600';
+          meta.textContent = `$${prod.price.toFixed(2)} · Stock: ${prod.stock}`;
+
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          mediaAndInfo.appendChild(thumb);
+          mediaAndInfo.appendChild(info);
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = prod.active
+            ? 'shrink-0 cursor-pointer rounded-lg border border-slate-900 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-slate-800'
+            : 'shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-slate-900';
+          toggleBtn.textContent = prod.active ? 'Activo' : 'Pausado';
+
+          toggleBtn.addEventListener('click', () => {
+            prod.active = !prod.active;
+            saveProducts(currentSlug, products);
+            renderProducts();
+          });
+
+          row.appendChild(mediaAndInfo);
+          row.appendChild(toggleBtn);
+          productsContainer.appendChild(row);
+        });
+      }
+
+      function refreshAll() {
+        orders = loadOrders(currentSlug);
+        products = loadProducts(currentSlug);
+        renderSwitcher();
+        renderStoreHeader();
+        updateMetrics();
+        renderOrders();
+        renderProducts();
+      }
+
+      switcherEl?.addEventListener('change', () => {
+        currentSlug = switcherEl.value;
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('tienda', currentSlug);
+        window.history.replaceState({}, '', nextUrl.toString());
+        refreshAll();
+      });
+
+      orderFilterSelect?.addEventListener('change', renderOrders);
+
+      copyLinkBtn?.addEventListener('click', async () => {
+        const fullUrl = `${window.location.origin}/tienda/${currentSlug}`;
+        try {
+          await navigator.clipboard.writeText(fullUrl);
+          if (copyLinkBtn) {
+            const prev = copyLinkBtn.textContent;
+            copyLinkBtn.textContent = 'Enlace copiado';
+            setTimeout(() => {
+              if (copyLinkBtn) copyLinkBtn.textContent = prev ?? 'Copiar enlace';
+            }, 1800);
+          }
+        } catch {
+          // Ignorar si el portapapeles no está disponible
+        }
+      });
+
+      addProductForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!addProductForm || !productErrorEl) return;
+
+        productErrorEl.textContent = '';
+        productErrorEl.classList.add('hidden');
+
+        const data = new FormData(addProductForm);
+        const title = String(data.get('title') ?? '').trim();
+        const price = Number(data.get('price'));
+        const stock = Number(data.get('stock'));
+
+        if (!title || Number.isNaN(price) || price <= 0 || Number.isNaN(stock) || stock < 0) {
+          productErrorEl.textContent = 'Ingresa un nombre, precio mayor a 0 y stock válido.';
+          productErrorEl.classList.remove('hidden');
+          return;
+        }
+
+        const created: StoreProductItem = {
+          id: `prod-${Date.now()}`,
+          title,
+          price,
+          stock: Math.floor(stock),
+          active: true,
+        };
+
+        products = [created, ...products];
+        saveProducts(currentSlug, products);
+        addProductForm.reset();
+        updateMetrics();
+        renderProducts();
+      });
+
+      refreshAll();
+    </script>
+  </body>
+</html>
