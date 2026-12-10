@@ -1,38 +1,62 @@
 ---
 import '../../styles/global.css';
 
-interface OptionItem {
+interface SelectOption {
   value: string;
   label: string;
 }
 
-const RUBROS: OptionItem[] = [
-  { value: 'moda-textiles', label: 'Moda, ropa y textiles' },
-  { value: 'artesanias-hogar', label: 'Artesanías y artículos para el hogar' },
-  { value: 'alimentos-bebidas', label: 'Alimentos y bebidas' },
-  { value: 'belleza-cuidado', label: 'Belleza, cuidado personal y aromas' },
-  { value: 'accesorios-regalos', label: 'Accesorios y regalos' },
-  { value: 'otro', label: 'Otro rubro' },
+const PERSON_TYPES: SelectOption[] = [
+  { value: 'natural', label: 'Natural' },
+  { value: 'juridica', label: 'Jurídica' },
 ];
 
-const VOLUMENES: OptionItem[] = [
-  { value: 'menos-50', label: 'Menos de 50 pedidos al mes' },
-  { value: '50-200', label: 'Entre 50 y 200 pedidos al mes' },
-  { value: 'mas-200', label: 'Más de 200 pedidos al mes' },
+const TAXPAYER_OPTIONS: SelectOption[] = [
+  { value: 'si', label: 'Sí' },
+  { value: 'no', label: 'No' },
 ];
 
-const CANALES: OptionItem[] = [
-  { value: 'Instagram', label: 'Instagram' },
-  { value: 'Facebook', label: 'Facebook' },
-  { value: 'WhatsApp', label: 'WhatsApp' },
-  { value: 'TikTok', label: 'TikTok' },
-];
+const DEPARTAMENTOS_MUNICIPIOS: Record<string, string[]> = {
+  Ahuachapán: ['Ahuachapán Norte', 'Ahuachapán Centro', 'Ahuachapán Sur'],
+  Cabañas: ['Cabañas Este', 'Cabañas Oeste'],
+  Chalatenango: ['Chalatenango Norte', 'Chalatenango Centro', 'Chalatenango Sur'],
+  Cuscatlán: ['Cuscatlán Norte', 'Cuscatlán Sur'],
+  'La Libertad': [
+    'La Libertad Norte',
+    'La Libertad Centro',
+    'La Libertad Oeste',
+    'La Libertad Este',
+    'La Libertad Costa',
+    'La Libertad Sur',
+  ],
+  'La Paz': ['La Paz Oeste', 'La Paz Centro', 'La Paz Este'],
+  'La Unión': ['La Unión Norte', 'La Unión Sur'],
+  Morazán: ['Morazán Norte', 'Morazán Sur'],
+  'San Miguel': ['San Miguel Norte', 'San Miguel Centro', 'San Miguel Oeste'],
+  'San Salvador': [
+    'San Salvador Norte',
+    'San Salvador Oeste',
+    'San Salvador Este',
+    'San Salvador Centro',
+    'San Salvador Sur',
+  ],
+  'San Vicente': ['San Vicente Norte', 'San Vicente Sur'],
+  'Santa Ana': [
+    'Santa Ana Norte',
+    'Santa Ana Centro',
+    'Santa Ana Este',
+    'Santa Ana Oeste',
+  ],
+  Sonsonate: [
+    'Sonsonate Norte',
+    'Sonsonate Centro',
+    'Sonsonate Este',
+    'Sonsonate Oeste',
+  ],
+  Usulután: ['Usulután Norte', 'Usulután Este', 'Usulután Oeste'],
+};
 
-const METODOS_PAGO: OptionItem[] = [
-  { value: 'Transferencia bancaria', label: 'Transferencia bancaria' },
-  { value: 'Link de pago', label: 'Link de pago' },
-  { value: 'Pago contra entrega', label: 'Pago contra entrega' },
-];
+const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
 ---
 
 <!doctype html>
@@ -58,13 +82,18 @@ const METODOS_PAGO: OptionItem[] = [
           Crea la cuenta de tu negocio
         </h1>
         <p class="mt-1.5 text-sm text-slate-600">
-          Cuéntanos sobre tu comercio para preparar tu enlace de tienda y tu panel.
+          Completa los datos para preparar tu enlace de tienda y tu panel de control.
         </p>
       </header>
 
       <!-- Formulario de registro -->
-      <form id="register-business-form" class="mt-8 space-y-6" novalidate>
-        <!-- Bloque 1: Cuenta y enlace -->
+      <form
+        id="register-business-form"
+        data-municipios={JSON.stringify(DEPARTAMENTOS_MUNICIPIOS)}
+        class="mt-8 space-y-6"
+        novalidate
+      >
+        <!-- Bloque 1: Acceso y enlace -->
         <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
             1. Acceso y enlace de tienda
@@ -136,145 +165,187 @@ const METODOS_PAGO: OptionItem[] = [
           </div>
         </section>
 
-        <!-- Bloque 2: Perfil para conocer al negocio -->
+        <!-- Bloque 2: Datos personales -->
         <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            2. Perfil de tu negocio
+            2. Datos personales
           </h2>
 
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label for="business-category" class="block text-xs font-bold text-slate-800">
-                Rubro principal *
+              <label for="person-type" class="block text-xs font-bold text-slate-800">
+                Tipo de persona *
               </label>
               <select
-                id="business-category"
-                name="category"
+                id="person-type"
+                name="personType"
                 required
                 class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
               >
-                <option value="">Selecciona un rubro</option>
-                {RUBROS.map((rubro) => (
-                  <option value={rubro.value}>{rubro.label}</option>
+                <option value="">Selecciona una opción</option>
+                {PERSON_TYPES.map((item) => (
+                  <option value={item.value}>{item.label}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label for="monthly-volume" class="block text-xs font-bold text-slate-800">
-                Pedidos estimados al mes
+              <label for="is-taxpayer" class="block text-xs font-bold text-slate-800">
+                Es contribuyente *
               </label>
               <select
-                id="monthly-volume"
-                name="monthlyVolume"
+                id="is-taxpayer"
+                name="isTaxpayer"
+                required
                 class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
               >
-                {VOLUMENES.map((vol) => (
-                  <option value={vol.value}>{vol.label}</option>
+                <option value="">Selecciona una opción</option>
+                {TAXPAYER_OPTIONS.map((item) => (
+                  <option value={item.value}>{item.label}</option>
                 ))}
               </select>
             </div>
           </div>
 
           <div>
-            <span class="block text-xs font-bold text-slate-800">
-              ¿Dónde vendes actualmente?
-            </span>
-            <div class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {CANALES.map((canal) => (
-                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-slate-400">
-                  <input
-                    type="checkbox"
-                    name="channels"
-                    value={canal.value}
-                    class="h-4 w-4 rounded border-slate-300 accent-slate-900"
-                  />
-                  <span>{canal.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label for="business-summary" class="block text-xs font-bold text-slate-800">
-              ¿Qué vendes y qué hace especial a tu negocio? *
+            <label for="person-name" class="block text-xs font-bold text-slate-800">
+              Nombre *
             </label>
-            <textarea
-              id="business-summary"
-              name="summary"
-              rows={3}
+            <input
+              id="person-name"
+              name="personName"
+              type="text"
               required
-              placeholder="Ej. Bolsos tejidos a mano y piezas inspiradas en la costa, con envíos a todo el país."
+              placeholder="Nombre completo o razón social"
               class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
-            ></textarea>
+            />
           </div>
         </section>
 
-        <!-- Bloque 3: Entregas y métodos de cobro -->
+        <!-- Bloque 3: Perfil de tu negocio -->
         <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            3. WhatsApp, entregas y cobros
+            3. Perfil de tu negocio
           </h2>
+
+          <div>
+            <label for="business-address" class="block text-xs font-bold text-slate-800">
+              Dirección del negocio *
+            </label>
+            <input
+              id="business-address"
+              name="businessAddress"
+              type="text"
+              required
+              placeholder="Calle, colonia, número de local o punto de referencia"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
 
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label for="whatsapp-number" class="block text-xs font-bold text-slate-800">
-                WhatsApp para recibir pedidos *
+              <label for="business-department" class="block text-xs font-bold text-slate-800">
+                Departamento *
               </label>
-              <input
-                id="whatsapp-number"
-                name="whatsapp"
-                type="tel"
+              <select
+                id="business-department"
+                name="department"
                 required
-                placeholder="Ej. +503 7000-0000"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
-              />
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+              >
+                <option value="">Selecciona un departamento</option>
+                {DEPARTAMENTOS.map((dep) => (
+                  <option value={dep}>{dep}</option>
+                ))}
+              </select>
             </div>
 
             <div>
-              <label for="delivery-zones" class="block text-xs font-bold text-slate-800">
-                Zonas o cobertura de entrega *
+              <label for="business-municipality" class="block text-xs font-bold text-slate-800">
+                Municipio *
               </label>
-              <input
-                id="delivery-zones"
-                name="deliveryZones"
-                type="text"
+              <select
+                id="business-municipality"
+                name="municipality"
                 required
-                placeholder="Ej. Santa Ana, San Salvador, envíos nacionales"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
-              />
+                disabled
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+              >
+                <option value="">Primero elige un departamento</option>
+              </select>
             </div>
           </div>
 
-          <div>
+          <div class="space-y-3 pt-1">
             <span class="block text-xs font-bold text-slate-800">
-              Métodos de cobro que ofreces *
+              Enlaces a las redes sociales del negocio
             </span>
-            <div class="mt-2 grid gap-2.5 sm:grid-cols-3">
-              {METODOS_PAGO.map((metodo, index) => (
-                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-slate-400">
-                  <input
-                    type="checkbox"
-                    name="paymentMethods"
-                    value={metodo.value}
-                    checked={index === 0}
-                    class="h-4 w-4 rounded border-slate-300 accent-slate-900"
-                  />
-                  <span>{metodo.label}</span>
+
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label for="social-facebook" class="block text-xs font-medium text-slate-600">
+                  Facebook
                 </label>
-              ))}
+                <input
+                  id="social-facebook"
+                  name="facebook"
+                  type="url"
+                  placeholder="https://facebook.com/tunegocio"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="social-instagram" class="block text-xs font-medium text-slate-600">
+                  Instagram
+                </label>
+                <input
+                  id="social-instagram"
+                  name="instagram"
+                  type="url"
+                  placeholder="https://instagram.com/tunegocio"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="social-tiktok" class="block text-xs font-medium text-slate-600">
+                  TikTok
+                </label>
+                <input
+                  id="social-tiktok"
+                  name="tiktok"
+                  type="url"
+                  placeholder="https://tiktok.com/@tunegocio"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="social-whatsapp" class="block text-xs font-medium text-slate-600">
+                  WhatsApp *
+                </label>
+                <input
+                  id="social-whatsapp"
+                  name="whatsapp"
+                  type="text"
+                  required
+                  placeholder="https://wa.me/50370000000 o +503 7000-0000"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- Mensaje de error si falta algún dato clave -->
+        <!-- Mensaje de error -->
         <p
           id="register-error"
           role="alert"
           class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
         ></p>
 
-        <!-- Botones con el estilo de la portada -->
+        <!-- Botones principales -->
         <div class="flex flex-col gap-3.5 pt-1">
           <button
             type="submit"
@@ -340,13 +411,18 @@ const METODOS_PAGO: OptionItem[] = [
         name: string;
         slug: string;
         email: string;
-        category: string;
-        monthlyVolume: string;
-        channels: string[];
-        summary: string;
-        whatsapp: string;
-        deliveryZones: string;
-        paymentMethods: string[];
+        personType: 'natural' | 'juridica';
+        personName: string;
+        isTaxpayer: 'si' | 'no';
+        businessAddress: string;
+        department: string;
+        municipality: string;
+        socials: {
+          facebook: string;
+          instagram: string;
+          tiktok: string;
+          whatsapp: string;
+        };
         status: 'prueba';
         createdAt: string;
       }
@@ -354,12 +430,19 @@ const METODOS_PAGO: OptionItem[] = [
       const STORAGE_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
 
+      const formEl = document.getElementById('register-business-form') as HTMLFormElement | null;
       const nameInput = document.getElementById('business-name') as HTMLInputElement | null;
       const slugInput = document.getElementById('business-slug') as HTMLInputElement | null;
       const slugPreview = document.getElementById('slug-preview');
-      const formEl = document.getElementById('register-business-form') as HTMLFormElement | null;
+      const departmentSelect = document.getElementById('business-department') as HTMLSelectElement | null;
+      const municipalitySelect = document.getElementById('business-municipality') as HTMLSelectElement | null;
       const errorEl = document.getElementById('register-error');
       const successSection = document.getElementById('register-success');
+
+      const rawMunicipios = formEl?.getAttribute('data-municipios');
+      const municipiosByDep: Record<string, string[]> = rawMunicipios
+        ? (JSON.parse(rawMunicipios) as Record<string, string[]>)
+        : {};
 
       let manualSlugEdited = false;
 
@@ -396,6 +479,36 @@ const METODOS_PAGO: OptionItem[] = [
         updateSlugPreview(cleaned);
       });
 
+      departmentSelect?.addEventListener('change', () => {
+        if (!municipalitySelect) return;
+        const selectedDep = departmentSelect.value;
+        const list = municipiosByDep[selectedDep] ?? [];
+
+        municipalitySelect.innerHTML = '';
+
+        if (list.length === 0) {
+          municipalitySelect.disabled = true;
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'Primero elige un departamento';
+          municipalitySelect.appendChild(placeholder);
+          return;
+        }
+
+        municipalitySelect.disabled = false;
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'Selecciona un municipio';
+        municipalitySelect.appendChild(defaultOption);
+
+        list.forEach((mun) => {
+          const opt = document.createElement('option');
+          opt.value = mun;
+          opt.textContent = mun;
+          municipalitySelect.appendChild(opt);
+        });
+      });
+
       function readSavedBusinesses(): RegisteredBusinessProfile[] {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -430,21 +543,36 @@ const METODOS_PAGO: OptionItem[] = [
         const slug = toSlug(String(data.get('slug') ?? '') || name);
         const email = String(data.get('email') ?? '').trim();
         const password = String(data.get('password') ?? '');
-        const category = String(data.get('category') ?? '').trim();
-        const monthlyVolume = String(data.get('monthlyVolume') ?? 'menos-50');
-        const channels = data.getAll('channels').map((v) => String(v));
-        const summary = String(data.get('summary') ?? '').trim();
+
+        const personType = String(data.get('personType') ?? '') as 'natural' | 'juridica' | '';
+        const isTaxpayer = String(data.get('isTaxpayer') ?? '') as 'si' | 'no' | '';
+        const personName = String(data.get('personName') ?? '').trim();
+
+        const businessAddress = String(data.get('businessAddress') ?? '').trim();
+        const department = String(data.get('department') ?? '').trim();
+        const municipality = String(data.get('municipality') ?? '').trim();
+
+        const facebook = String(data.get('facebook') ?? '').trim();
+        const instagram = String(data.get('instagram') ?? '').trim();
+        const tiktok = String(data.get('tiktok') ?? '').trim();
         const whatsapp = String(data.get('whatsapp') ?? '').trim();
-        const deliveryZones = String(data.get('deliveryZones') ?? '').trim();
-        const paymentMethods = data.getAll('paymentMethods').map((v) => String(v));
 
-        if (!name || !slug || !email || password.length < 6 || !category || !summary || !whatsapp || !deliveryZones) {
-          showError('Por favor completa todos los campos obligatorios (y usa una contraseña de al menos 6 caracteres).');
-          return;
-        }
-
-        if (paymentMethods.length === 0) {
-          showError('Selecciona al menos un método de cobro para tu negocio.');
+        if (
+          !name ||
+          !slug ||
+          !email ||
+          password.length < 6 ||
+          !personType ||
+          !isTaxpayer ||
+          !personName ||
+          !businessAddress ||
+          !department ||
+          !municipality ||
+          !whatsapp
+        ) {
+          showError(
+            'Por favor completa todos los campos obligatorios marcados con * (y usa una contraseña de al menos 6 caracteres).'
+          );
           return;
         }
 
@@ -460,13 +588,18 @@ const METODOS_PAGO: OptionItem[] = [
           name,
           slug,
           email,
-          category,
-          monthlyVolume,
-          channels,
-          summary,
-          whatsapp,
-          deliveryZones,
-          paymentMethods,
+          personType,
+          personName,
+          isTaxpayer,
+          businessAddress,
+          department,
+          municipality,
+          socials: {
+            facebook,
+            instagram,
+            tiktok,
+            whatsapp,
+          },
           status: 'prueba',
           createdAt: new Date().toISOString(),
         };
@@ -486,7 +619,7 @@ const METODOS_PAGO: OptionItem[] = [
 
         if (nameOut) nameOut.textContent = name;
         if (summaryOut) {
-          summaryOut.textContent = `${summary} · Cobros: ${paymentMethods.join(', ')}.`;
+          summaryOut.textContent = `${personName} · ${municipality}, ${department}.`;
         }
         if (slugOut) slugOut.textContent = `/tienda/${slug}`;
         if (adminLink) adminLink.href = `/admin?tienda=${encodeURIComponent(slug)}`;
