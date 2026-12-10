@@ -6,6 +6,13 @@ interface SelectOption {
   label: string;
 }
 
+interface DocumentFieldConfig {
+  id: string;
+  name: string;
+  label: string;
+  required: boolean;
+}
+
 const PERSON_TYPES: SelectOption[] = [
   { value: 'natural', label: 'Natural' },
   { value: 'juridica', label: 'Jurídica' },
@@ -57,6 +64,16 @@ const DEPARTAMENTOS_MUNICIPIOS: Record<string, string[]> = {
 };
 
 const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
+
+const DUI_FIELDS: DocumentFieldConfig[] = [
+  { id: 'doc-dui-front', name: 'duiFront', label: 'DUI · Frente', required: true },
+  { id: 'doc-dui-back', name: 'duiBack', label: 'DUI · Revés', required: true },
+];
+
+const IVA_FIELDS: DocumentFieldConfig[] = [
+  { id: 'doc-iva-front', name: 'ivaFront', label: 'Tarjeta de IVA · Frente', required: false },
+  { id: 'doc-iva-back', name: 'ivaBack', label: 'Tarjeta de IVA · Revés', required: false },
+];
 ---
 
 <!doctype html>
@@ -380,6 +397,114 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           </div>
         </section>
 
+        <!-- Bloque 4: Fotos de documentos -->
+        <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 class="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            4. Fotos de documentos
+          </h2>
+
+          <!-- DUI: frente y revés -->
+          <div class="space-y-2.5">
+            <span class="block text-xs font-bold text-slate-800">
+              DUI (frente y revés) *
+            </span>
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              {DUI_FIELDS.map((field) => (
+                <div class="rounded-xl border border-dashed border-slate-300 p-3">
+                  <label for={field.id} class="block text-xs font-semibold text-slate-800">
+                    {field.label} {field.required ? '*' : ''}
+                  </label>
+                  <input
+                    id={field.id}
+                    name={field.name}
+                    type="file"
+                    accept="image/*"
+                    required={field.required}
+                    data-doc-input
+                    class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+                  />
+                  <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
+                    <img
+                      alt={`Vista previa ${field.label}`}
+                      data-doc-preview-img
+                      class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <span
+                      data-doc-file-name
+                      class="truncate text-[11px] font-medium text-slate-600"
+                    ></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <!-- NIT -->
+          <div class="space-y-2.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">NIT *</span>
+            <div class="rounded-xl border border-dashed border-slate-300 p-3">
+              <label for="doc-nit" class="block text-xs font-semibold text-slate-800">
+                NIT · Foto del documento *
+              </label>
+              <input
+                id="doc-nit"
+                name="nitPhoto"
+                type="file"
+                accept="image/*"
+                required
+                data-doc-input
+                class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+              />
+              <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
+                <img
+                  alt="Vista previa NIT"
+                  data-doc-preview-img
+                  class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                />
+                <span
+                  data-doc-file-name
+                  class="truncate text-[11px] font-medium text-slate-600"
+                ></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta de IVA: frente y revés -->
+          <div class="space-y-2.5 pt-1">
+            <span class="block text-xs font-bold text-slate-800">
+              Tarjeta de IVA (frente y revés)
+            </span>
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              {IVA_FIELDS.map((field) => (
+                <div class="rounded-xl border border-dashed border-slate-300 p-3">
+                  <label for={field.id} class="block text-xs font-semibold text-slate-800">
+                    {field.label}
+                  </label>
+                  <input
+                    id={field.id}
+                    name={field.name}
+                    type="file"
+                    accept="image/*"
+                    data-doc-input
+                    class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+                  />
+                  <div class="mt-2.5 hidden items-center gap-2.5" data-doc-preview-box>
+                    <img
+                      alt={`Vista previa ${field.label}`}
+                      data-doc-preview-img
+                      class="h-12 w-16 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <span
+                      data-doc-file-name
+                      class="truncate text-[11px] font-medium text-slate-600"
+                    ></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <!-- Mensaje de error -->
         <p
           id="register-error"
@@ -441,6 +566,11 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
     </div>
 
     <script>
+      interface DocumentImageData {
+        fileName: string;
+        dataUrl: string;
+      }
+
       interface RegisteredBusinessProfile {
         id: string;
         name: string;
@@ -461,6 +591,13 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           instagram: string;
           tiktok: string;
           whatsapp: string;
+        };
+        documents: {
+          duiFront: DocumentImageData | null;
+          duiBack: DocumentImageData | null;
+          nitPhoto: DocumentImageData | null;
+          ivaFront: DocumentImageData | null;
+          ivaBack: DocumentImageData | null;
         };
         status: 'prueba';
         createdAt: string;
@@ -548,6 +685,47 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
         });
       });
 
+      function readFileAsDataUrl(file: File): Promise<DocumentImageData> {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            resolve({
+              fileName: file.name,
+              dataUrl: typeof reader.result === 'string' ? reader.result : '',
+            });
+          };
+          reader.onerror = () => reject(new Error(`No se pudo leer el archivo ${file.name}`));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function setupDocumentPreviews() {
+        const inputs = document.querySelectorAll<HTMLInputElement>('input[data-doc-input]');
+        inputs.forEach((input) => {
+          const container = input.parentElement;
+          const box = container?.querySelector<HTMLElement>('[data-doc-preview-box]');
+          const img = container?.querySelector<HTMLImageElement>('[data-doc-preview-img]');
+          const fileNameEl = container?.querySelector<HTMLElement>('[data-doc-file-name]');
+
+          input.addEventListener('change', () => {
+            const file = input.files?.[0];
+            if (!file || !box || !img || !fileNameEl) {
+              box?.classList.add('hidden');
+              box?.classList.remove('flex');
+              return;
+            }
+
+            const objectUrl = URL.createObjectURL(file);
+            img.src = objectUrl;
+            fileNameEl.textContent = file.name;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+          });
+        });
+      }
+
+      setupDocumentPreviews();
+
       function readSavedBusinesses(): RegisteredBusinessProfile[] {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -571,7 +749,7 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
         errorEl.classList.add('hidden');
       }
 
-      formEl?.addEventListener('submit', (event) => {
+      formEl?.addEventListener('submit', async (event) => {
         event.preventDefault();
         clearError();
 
@@ -603,6 +781,16 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
         const tiktok = String(data.get('tiktok') ?? '').trim();
         const whatsapp = String(data.get('whatsapp') ?? '').trim();
 
+        const duiFrontFile = (document.getElementById('doc-dui-front') as HTMLInputElement | null)
+          ?.files?.[0];
+        const duiBackFile = (document.getElementById('doc-dui-back') as HTMLInputElement | null)
+          ?.files?.[0];
+        const nitFile = (document.getElementById('doc-nit') as HTMLInputElement | null)?.files?.[0];
+        const ivaFrontFile = (document.getElementById('doc-iva-front') as HTMLInputElement | null)
+          ?.files?.[0];
+        const ivaBackFile = (document.getElementById('doc-iva-back') as HTMLInputElement | null)
+          ?.files?.[0];
+
         if (
           !name ||
           !slug ||
@@ -615,10 +803,13 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           !businessAddress ||
           !department ||
           !municipality ||
-          !whatsapp
+          !whatsapp ||
+          !duiFrontFile ||
+          !duiBackFile ||
+          !nitFile
         ) {
           showError(
-            'Por favor completa todos los campos obligatorios marcados con * (y usa una contraseña de al menos 6 caracteres).'
+            'Completa todos los campos obligatorios marcados con *, sube DUI (frente y revés) y NIT, y usa una contraseña de al menos 6 caracteres.'
           );
           return;
         }
@@ -627,6 +818,28 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
         const duplicateSlug = existing.some((item) => item.slug === slug);
         if (duplicateSlug) {
           showError(`El enlace "/tienda/${slug}" ya está en uso. Escribe otro identificador.`);
+          return;
+        }
+
+        let documents: RegisteredBusinessProfile['documents'];
+        try {
+          const [duiFront, duiBack, nitPhoto, ivaFront, ivaBack] = await Promise.all([
+            readFileAsDataUrl(duiFrontFile),
+            readFileAsDataUrl(duiBackFile),
+            readFileAsDataUrl(nitFile),
+            ivaFrontFile ? readFileAsDataUrl(ivaFrontFile) : Promise.resolve(null),
+            ivaBackFile ? readFileAsDataUrl(ivaBackFile) : Promise.resolve(null),
+          ]);
+
+          documents = {
+            duiFront,
+            duiBack,
+            nitPhoto,
+            ivaFront,
+            ivaBack,
+          };
+        } catch {
+          showError('Hubo un problema al leer las imágenes de los documentos. Intenta de nuevo.');
           return;
         }
 
@@ -651,6 +864,7 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
             tiktok,
             whatsapp,
           },
+          documents,
           status: 'prueba',
           createdAt: new Date().toISOString(),
         };
@@ -659,7 +873,9 @@ const DEPARTAMENTOS = Object.keys(DEPARTAMENTOS_MUNICIPIOS);
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...existing, newBusiness]));
           window.localStorage.setItem(ACTIVE_STORE_KEY, slug);
         } catch {
-          // Ignorar errores de almacenamiento local
+          showError(
+            'El registro se completó en memoria, pero el navegador limitó el espacio en localStorage por el peso de las fotos.'
+          );
         }
 
         const nameOut = document.getElementById('success-business-name');
