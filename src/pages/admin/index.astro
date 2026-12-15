@@ -72,9 +72,124 @@ const NAV_PILLS: NavPill[] = [
           <span>Despacho</span>
         </div>
 
-        <!-- Lista de filas de pedidos -->
+        <!-- Lista de filas de pedidos de la sucursal seleccionada -->
         <div id="orders-rows" class="mt-5 space-y-3.5"></div>
+
+        <!-- Acción discreta para registrar un pedido entrante por WhatsApp -->
+        <div class="mt-5 flex justify-end">
+          <button
+            id="open-whatsapp-order-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-950 hover:text-slate-950"
+          >
+            + Pedido por WhatsApp
+          </button>
+        </div>
       </main>
+    </div>
+
+    <!-- Modal 0: Registrar pedido ordenado desde WhatsApp -->
+    <div
+      id="whatsapp-order-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wa-order-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 id="wa-order-modal-title" class="text-lg font-bold text-slate-950">
+              Pedido desde WhatsApp
+            </h2>
+            <p id="wa-order-target-label" class="mt-0.5 font-mono text-xs text-slate-500"></p>
+          </div>
+
+          <button
+            id="close-whatsapp-order-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <form id="whatsapp-order-form" class="mt-5 space-y-4" novalidate>
+          <div>
+            <label for="wa-customer-input" class="block text-xs font-bold text-slate-800">
+              Cliente *
+            </label>
+            <input
+              id="wa-customer-input"
+              name="customer"
+              type="text"
+              required
+              placeholder="Ej. Andrea Guzmán"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="wa-payment-input" class="block text-xs font-bold text-slate-800">
+              Pago *
+            </label>
+            <select
+              id="wa-payment-input"
+              name="payment"
+              required
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Transferencia">Transferencia</option>
+              <option value="Link de pago">Link de pago</option>
+              <option value="Contra entrega">Contra entrega</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="wa-total-input" class="block text-xs font-bold text-slate-800">
+              Total (USD) *
+            </label>
+            <input
+              id="wa-total-input"
+              name="total"
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              placeholder="25.00"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="wa-dispatch-input" class="block text-xs font-bold text-slate-800">
+              Despacho *
+            </label>
+            <select
+              id="wa-dispatch-input"
+              name="dispatch"
+              required
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Envío">Envío</option>
+              <option value="Retiro en sucursal">Retiro en sucursal</option>
+            </select>
+          </div>
+
+          <p
+            id="wa-order-error"
+            role="alert"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700"
+          ></p>
+
+          <button
+            type="submit"
+            class="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-5 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
+          >
+            Agregar pedido
+          </button>
+        </form>
+      </div>
     </div>
 
     <!-- Modal 1: Menú y listado de productos -->
@@ -436,6 +551,8 @@ const NAV_PILLS: NavPill[] = [
     <script>
       interface OrderRowItem {
         id: string;
+        branchWhatsapp: string;
+        source: 'whatsapp';
         customer: string;
         status: string;
         payment: string;
@@ -472,6 +589,19 @@ const NAV_PILLS: NavPill[] = [
         'a[data-nav-section="sucursales"]'
       );
       const activeBranchNameEl = document.getElementById('active-branch-name');
+
+      const openWaOrderBtn = document.getElementById('open-whatsapp-order-btn');
+      const waOrderModal = document.getElementById('whatsapp-order-modal');
+      const closeWaOrderBtn = document.getElementById('close-whatsapp-order-btn');
+      const waOrderForm = document.getElementById('whatsapp-order-form') as HTMLFormElement | null;
+      const waOrderTargetLabel = document.getElementById('wa-order-target-label');
+      const waOrderError = document.getElementById('wa-order-error');
+      const waCustomerInput = document.getElementById('wa-customer-input') as HTMLInputElement | null;
+      const waPaymentInput = document.getElementById('wa-payment-input') as HTMLSelectElement | null;
+      const waTotalInput = document.getElementById('wa-total-input') as HTMLInputElement | null;
+      const waDispatchInput = document.getElementById(
+        'wa-dispatch-input'
+      ) as HTMLSelectElement | null;
 
       const menuModal = document.getElementById('menu-products-modal');
       const closeMenuModalBtn = document.getElementById('close-menu-modal-btn');
@@ -525,6 +655,10 @@ const NAV_PILLS: NavPill[] = [
       ) as HTMLImageElement | null;
       const branchFacadeFileNameEl = document.getElementById('branch-facade-file-name');
 
+      function normalizePhone(raw: string): string {
+        return raw.replace(/[^0-9]/g, '');
+      }
+
       function getActiveSlug(): string {
         try {
           const fromQuery = new URLSearchParams(window.location.search).get('tienda')?.trim();
@@ -551,28 +685,113 @@ const NAV_PILLS: NavPill[] = [
         viewStoreLink.href = `/tienda/${encodeURIComponent(activeSlug)}`;
       }
 
-      const SAMPLE_ORDERS: OrderRowItem[] = [
-        {
-          id: '01',
-          customer: 'Cliente de ejemplo',
-          status: 'Pendiente',
-          payment: 'Transferencia',
-          total: '$25.00',
-          dispatch: 'Envío',
-        },
-      ];
+      function branchesStorageKey(slug: string): string {
+        return `saas_branches_${slug}`;
+      }
 
-      function renderOrderRows(items: OrderRowItem[]) {
+      function selectedBranchStorageKey(slug: string): string {
+        return `saas_selected_branch_${slug}`;
+      }
+
+      function ordersStorageKey(slug: string): string {
+        return `saas_orders_${slug}`;
+      }
+
+      function loadBranches(slug: string): BranchCardItem[] {
+        try {
+          const raw = window.localStorage.getItem(branchesStorageKey(slug));
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as BranchCardItem[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveBranches(slug: string, items: BranchCardItem[]) {
+        try {
+          window.localStorage.setItem(branchesStorageKey(slug), JSON.stringify(items));
+        } catch {
+          // Ignorar errores de cuota de almacenamiento local
+        }
+      }
+
+      function loadSelectedBranchId(slug: string): string {
+        try {
+          return window.localStorage.getItem(selectedBranchStorageKey(slug)) ?? '';
+        } catch {
+          return '';
+        }
+      }
+
+      function saveSelectedBranchId(slug: string, id: string) {
+        try {
+          window.localStorage.setItem(selectedBranchStorageKey(slug), id);
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+      }
+
+      function loadAllOrders(slug: string): OrderRowItem[] {
+        try {
+          const raw = window.localStorage.getItem(ordersStorageKey(slug));
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as OrderRowItem[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveAllOrders(slug: string, items: OrderRowItem[]) {
+        try {
+          window.localStorage.setItem(ordersStorageKey(slug), JSON.stringify(items));
+        } catch {
+          // Ignorar errores de cuota de almacenamiento local
+        }
+      }
+
+      let branches: BranchCardItem[] = loadBranches(activeSlug);
+      let selectedBranchId: string = loadSelectedBranchId(activeSlug);
+      let allOrders: OrderRowItem[] = loadAllOrders(activeSlug);
+
+      function getSelectedBranch(): BranchCardItem | undefined {
+        return branches.find((b) => b.id === selectedBranchId) ?? branches[0];
+      }
+
+      function renderOrderRows() {
         if (!rowsContainer) return;
         rowsContainer.innerHTML = '';
 
-        items.forEach((order) => {
+        const activeBranch = getSelectedBranch();
+        const activePhoneDigits = activeBranch ? normalizePhone(activeBranch.whatsapp) : '';
+
+        const branchWhatsappOrders = allOrders.filter(
+          (order) =>
+            order.source === 'whatsapp' &&
+            activePhoneDigits !== '' &&
+            normalizePhone(order.branchWhatsapp) === activePhoneDigits
+        );
+
+        if (branchWhatsappOrders.length === 0) {
+          const empty = document.createElement('p');
+          empty.className =
+            'rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400 sm:text-sm';
+          empty.textContent = activeBranch
+            ? `No hay pedidos ordenados desde el WhatsApp (${activeBranch.whatsapp}) de ${activeBranch.name}.`
+            : 'Selecciona o crea una sucursal para ver los pedidos de su WhatsApp.';
+          rowsContainer.appendChild(empty);
+          return;
+        }
+
+        branchWhatsappOrders.forEach((order, index) => {
           const row = document.createElement('div');
           row.className =
             'grid min-h-14 grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-500 bg-white px-4 py-3 text-center text-xs font-medium text-slate-800 shadow-[0_3px_4px_-2px_rgba(15,23,42,0.25)] sm:min-h-16 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-sm';
 
+          const displayNumber = String(index + 1).padStart(2, '0');
           const cells = [
-            order.id,
+            displayNumber,
             order.customer,
             order.status,
             order.payment,
@@ -591,7 +810,90 @@ const NAV_PILLS: NavPill[] = [
         });
       }
 
-      renderOrderRows(SAMPLE_ORDERS);
+      function syncActiveBranchBadge() {
+        const found = getSelectedBranch();
+        if (activeBranchNameEl) {
+          activeBranchNameEl.textContent = found ? found.name : 'Principal';
+        }
+        renderOrderRows();
+      }
+
+      function selectBranch(branchId: string) {
+        selectedBranchId = branchId;
+        saveSelectedBranchId(activeSlug, branchId);
+        syncActiveBranchBadge();
+        renderCreatedBranchCards();
+      }
+
+      openWaOrderBtn?.addEventListener('click', () => {
+        const activeBranch = getSelectedBranch();
+        if (!activeBranch) {
+          alert('Primero crea y selecciona una sucursal con su número de WhatsApp.');
+          return;
+        }
+        waOrderForm?.reset();
+        if (waOrderError) {
+          waOrderError.textContent = '';
+          waOrderError.classList.add('hidden');
+        }
+        if (waOrderTargetLabel) {
+          waOrderTargetLabel.textContent = `${activeBranch.name} · WhatsApp: ${activeBranch.whatsapp}`;
+        }
+        waOrderModal?.classList.remove('hidden');
+        waOrderModal?.classList.add('flex');
+      });
+
+      function closeWaOrderModal() {
+        waOrderModal?.classList.add('hidden');
+        waOrderModal?.classList.remove('flex');
+      }
+
+      closeWaOrderBtn?.addEventListener('click', closeWaOrderModal);
+      waOrderModal?.addEventListener('click', (event) => {
+        if (event.target === waOrderModal) {
+          closeWaOrderModal();
+        }
+      });
+
+      waOrderForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (waOrderError) {
+          waOrderError.textContent = '';
+          waOrderError.classList.add('hidden');
+        }
+
+        const activeBranch = getSelectedBranch();
+        if (!activeBranch) return;
+
+        const customer = waCustomerInput?.value.trim() ?? '';
+        const payment = waPaymentInput?.value.trim() ?? 'Transferencia';
+        const totalNum = Number(waTotalInput?.value ?? '');
+        const dispatch = waDispatchInput?.value.trim() ?? 'Envío';
+
+        if (!customer || Number.isNaN(totalNum) || totalNum <= 0) {
+          if (waOrderError) {
+            waOrderError.textContent = 'Ingresa el nombre del cliente y un total mayor a $0.00.';
+            waOrderError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const newOrder: OrderRowItem = {
+          id: `wa-${Date.now()}`,
+          branchWhatsapp: normalizePhone(activeBranch.whatsapp),
+          source: 'whatsapp',
+          customer,
+          status: 'Pendiente',
+          payment,
+          total: `$${totalNum.toFixed(2)}`,
+          dispatch,
+        };
+
+        allOrders = [newOrder, ...allOrders];
+        saveAllOrders(activeSlug, allOrders);
+        renderOrderRows();
+        closeWaOrderModal();
+      });
 
       function menuProductsStorageKey(slug: string): string {
         return `saas_menu_products_${slug}`;
@@ -793,72 +1095,14 @@ const NAV_PILLS: NavPill[] = [
         openMenuModal();
       });
 
-      function branchesStorageKey(slug: string): string {
-        return `saas_branches_${slug}`;
-      }
-
-      function selectedBranchStorageKey(slug: string): string {
-        return `saas_selected_branch_${slug}`;
-      }
-
-      function loadBranches(slug: string): BranchCardItem[] {
-        try {
-          const raw = window.localStorage.getItem(branchesStorageKey(slug));
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? (parsed as BranchCardItem[]) : [];
-        } catch {
-          return [];
-        }
-      }
-
-      function saveBranches(slug: string, items: BranchCardItem[]) {
-        try {
-          window.localStorage.setItem(branchesStorageKey(slug), JSON.stringify(items));
-        } catch {
-          // Ignorar errores de cuota de almacenamiento local
-        }
-      }
-
-      function loadSelectedBranchId(slug: string): string {
-        try {
-          return window.localStorage.getItem(selectedBranchStorageKey(slug)) ?? '';
-        } catch {
-          return '';
-        }
-      }
-
-      function saveSelectedBranchId(slug: string, id: string) {
-        try {
-          window.localStorage.setItem(selectedBranchStorageKey(slug), id);
-        } catch {
-          // Ignorar errores de almacenamiento local
-        }
-      }
-
-      let branches: BranchCardItem[] = loadBranches(activeSlug);
-      let selectedBranchId: string = loadSelectedBranchId(activeSlug);
-
-      function syncActiveBranchBadge() {
-        if (!activeBranchNameEl) return;
-        const found = branches.find((b) => b.id === selectedBranchId) ?? branches[0];
-        activeBranchNameEl.textContent = found ? found.name : 'Principal';
-      }
-
-      function selectBranch(branchId: string) {
-        selectedBranchId = branchId;
-        saveSelectedBranchId(activeSlug, branchId);
-        syncActiveBranchBadge();
-        renderCreatedBranchCards();
-      }
-
       function renderCreatedBranchCards() {
         if (!createdBranchesGrid) return;
         createdBranchesGrid.innerHTML = '';
 
-        branches.forEach((branch, index) => {
-          const isSelected =
-            branch.id === selectedBranchId || (!selectedBranchId && index === 0);
+        const activeBranch = getSelectedBranch();
+
+        branches.forEach((branch) => {
+          const isSelected = activeBranch?.id === branch.id;
 
           const card = document.createElement('article');
           card.className = isSelected
