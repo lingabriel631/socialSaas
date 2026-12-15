@@ -34,18 +34,28 @@ const NAV_PILLS: NavPill[] = [
           TuTienda<span class="text-slate-400">.app</span>
         </a>
 
-        <!-- Barra de navegación superior -->
-        <nav aria-label="Navegación principal del negocio" class="mt-5 flex flex-wrap gap-3 sm:gap-5">
-          {NAV_PILLS.map((pill) => (
-            <a
-              href={pill.href}
-              data-nav-section={pill.section}
-              class="inline-flex min-w-28 cursor-pointer items-center justify-center rounded-2xl bg-slate-400/80 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99] sm:min-w-36 sm:text-base"
-            >
-              {pill.label}
-            </a>
-          ))}
-        </nav>
+        <!-- Barra de navegación superior + sucursal seleccionada a la derecha de Configuracion -->
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <nav aria-label="Navegación principal del negocio" class="flex flex-wrap gap-3 sm:gap-5">
+            {NAV_PILLS.map((pill) => (
+              <a
+                href={pill.href}
+                data-nav-section={pill.section}
+                class="inline-flex min-w-28 cursor-pointer items-center justify-center rounded-2xl bg-slate-400/80 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99] sm:min-w-36 sm:text-base"
+              >
+                {pill.label}
+              </a>
+            ))}
+          </nav>
+
+          <div
+            id="active-branch-badge"
+            class="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 sm:text-sm"
+          >
+            <span class="text-slate-400">Sucursal:</span>
+            <span id="active-branch-name" class="text-slate-950">Principal</span>
+          </div>
+        </div>
       </header>
 
       <!-- Contenedor principal de pedidos -->
@@ -141,7 +151,6 @@ const NAV_PILLS: NavPill[] = [
         </div>
 
         <form id="create-product-form" class="mt-5 space-y-4" novalidate>
-          <!-- Subir foto -->
           <div>
             <label for="prod-photo-input" class="block text-xs font-bold text-slate-800">
               Subir foto *
@@ -164,7 +173,6 @@ const NAV_PILLS: NavPill[] = [
             </div>
           </div>
 
-          <!-- Nombre -->
           <div>
             <label for="prod-name-input" class="block text-xs font-bold text-slate-800">
               Nombre *
@@ -179,7 +187,6 @@ const NAV_PILLS: NavPill[] = [
             />
           </div>
 
-          <!-- Descripción -->
           <div>
             <label for="prod-description-input" class="block text-xs font-bold text-slate-800">
               Descripción *
@@ -194,7 +201,6 @@ const NAV_PILLS: NavPill[] = [
             ></textarea>
           </div>
 
-          <!-- Precio -->
           <div>
             <label for="prod-price-input" class="block text-xs font-bold text-slate-800">
               Precio (USD) *
@@ -229,6 +235,204 @@ const NAV_PILLS: NavPill[] = [
       </div>
     </div>
 
+    <!-- Modal 3: Sucursales y listado de sucursales -->
+    <div
+      id="branches-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="branches-modal-title"
+      class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <p class="text-xs font-bold tracking-wider text-slate-400 uppercase">Puntos de atención</p>
+            <h2 id="branches-modal-title" class="mt-0.5 text-xl font-bold text-slate-950">
+              Sucursales
+            </h2>
+          </div>
+
+          <button
+            id="close-branches-modal-btn"
+            type="button"
+            aria-label="Cerrar ventana de sucursales"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+          <!-- Card disparadora: Crear sucursal -->
+          <button
+            id="open-create-branch-card"
+            type="button"
+            class="group flex min-h-64 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-5 text-center transition hover:border-slate-950 hover:bg-slate-50 active:scale-[0.99]"
+          >
+            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-400 text-2xl font-bold text-white transition group-hover:bg-slate-500">
+              +
+            </span>
+            <span class="mt-3 text-base font-bold text-slate-950">Crear sucursal</span>
+            <span class="mt-1 text-xs text-slate-500">
+              WhatsApp, ubicación, mapas y foto de fachada
+            </span>
+          </button>
+
+          <!-- Cards de sucursales creadas -->
+          <div id="created-branches-grid" class="contents"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: Formulario para crear sucursal -->
+    <div
+      id="create-branch-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-branch-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <h2 id="create-branch-title" class="text-lg font-bold text-slate-950">
+            Crear sucursal
+          </h2>
+
+          <button
+            id="close-create-branch-btn"
+            type="button"
+            aria-label="Cerrar formulario de crear sucursal"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-slate-950"
+          >
+            Volver
+          </button>
+        </div>
+
+        <form id="create-branch-form" class="mt-5 space-y-4" novalidate>
+          <div>
+            <label for="branch-whatsapp-input" class="block text-xs font-bold text-slate-800">
+              Número de teléfono para WhatsApp *
+            </label>
+            <input
+              id="branch-whatsapp-input"
+              name="whatsapp"
+              type="tel"
+              required
+              placeholder="Ej. +503 7000-0000"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-name-input" class="block text-xs font-bold text-slate-800">
+              Nombre de la sucursal *
+            </label>
+            <input
+              id="branch-name-input"
+              name="name"
+              type="text"
+              required
+              placeholder="Ej. Sucursal Los Cóbanos"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-municipality-input" class="block text-xs font-bold text-slate-800">
+              Municipio *
+            </label>
+            <input
+              id="branch-municipality-input"
+              name="municipality"
+              type="text"
+              required
+              placeholder="Ej. Sonsonate Oeste"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-address-input" class="block text-xs font-bold text-slate-800">
+              Dirección *
+            </label>
+            <input
+              id="branch-address-input"
+              name="address"
+              type="text"
+              required
+              placeholder="Calle, colonia, número de local o referencia"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-maps-input" class="block text-xs font-bold text-slate-800">
+              Ubicación en Maps *
+            </label>
+            <input
+              id="branch-maps-input"
+              name="mapsUrl"
+              type="url"
+              required
+              placeholder="https://maps.google.com/?q=..."
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-waze-input" class="block text-xs font-bold text-slate-800">
+              Ubicación en Waze *
+            </label>
+            <input
+              id="branch-waze-input"
+              name="wazeUrl"
+              type="url"
+              required
+              placeholder="https://waze.com/ul?..."
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-facade-input" class="block text-xs font-bold text-slate-800">
+              Foto de fachada *
+            </label>
+            <input
+              id="branch-facade-input"
+              name="facadePhoto"
+              type="file"
+              accept="image/*"
+              required
+              class="mt-1.5 block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 p-2.5 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+            />
+            <div id="branch-facade-preview-wrap" class="mt-3 hidden items-center gap-3">
+              <img
+                id="branch-facade-preview-img"
+                alt="Vista previa de fachada"
+                class="h-16 w-24 rounded-xl border border-slate-200 object-cover"
+              />
+              <span id="branch-facade-file-name" class="truncate text-xs font-medium text-slate-600"></span>
+            </div>
+          </div>
+
+          <p
+            id="create-branch-error"
+            role="alert"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700"
+          ></p>
+
+          <div class="flex gap-3 pt-1">
+            <button
+              type="submit"
+              class="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-5 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
+            >
+              Guardar sucursal
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script>
       interface OrderRowItem {
         id: string;
@@ -247,12 +451,27 @@ const NAV_PILLS: NavPill[] = [
         photoDataUrl: string;
       }
 
+      interface BranchCardItem {
+        id: string;
+        whatsapp: string;
+        name: string;
+        municipality: string;
+        address: string;
+        mapsUrl: string;
+        wazeUrl: string;
+        facadePhotoDataUrl: string;
+      }
+
       const STORES_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
 
       const rowsContainer = document.getElementById('orders-rows');
       const viewStoreLink = document.querySelector<HTMLAnchorElement>('a[data-nav-section="tienda"]');
       const menuNavBtn = document.querySelector<HTMLAnchorElement>('a[data-nav-section="menu"]');
+      const branchesNavBtn = document.querySelector<HTMLAnchorElement>(
+        'a[data-nav-section="sucursales"]'
+      );
+      const activeBranchNameEl = document.getElementById('active-branch-name');
 
       const menuModal = document.getElementById('menu-products-modal');
       const closeMenuModalBtn = document.getElementById('close-menu-modal-btn');
@@ -274,6 +493,37 @@ const NAV_PILLS: NavPill[] = [
         'prod-description-input'
       ) as HTMLTextAreaElement | null;
       const priceInput = document.getElementById('prod-price-input') as HTMLInputElement | null;
+
+      const branchesModal = document.getElementById('branches-modal');
+      const closeBranchesModalBtn = document.getElementById('close-branches-modal-btn');
+      const openCreateBranchCard = document.getElementById('open-create-branch-card');
+      const createdBranchesGrid = document.getElementById('created-branches-grid');
+
+      const createBranchModal = document.getElementById('create-branch-modal');
+      const closeCreateBranchBtn = document.getElementById('close-create-branch-btn');
+      const createBranchForm = document.getElementById('create-branch-form') as HTMLFormElement | null;
+      const createBranchError = document.getElementById('create-branch-error');
+
+      const branchWhatsappInput = document.getElementById(
+        'branch-whatsapp-input'
+      ) as HTMLInputElement | null;
+      const branchNameInput = document.getElementById('branch-name-input') as HTMLInputElement | null;
+      const branchMunicipalityInput = document.getElementById(
+        'branch-municipality-input'
+      ) as HTMLInputElement | null;
+      const branchAddressInput = document.getElementById(
+        'branch-address-input'
+      ) as HTMLInputElement | null;
+      const branchMapsInput = document.getElementById('branch-maps-input') as HTMLInputElement | null;
+      const branchWazeInput = document.getElementById('branch-waze-input') as HTMLInputElement | null;
+      const branchFacadeInput = document.getElementById(
+        'branch-facade-input'
+      ) as HTMLInputElement | null;
+      const branchFacadePreviewWrap = document.getElementById('branch-facade-preview-wrap');
+      const branchFacadePreviewImg = document.getElementById(
+        'branch-facade-preview-img'
+      ) as HTMLImageElement | null;
+      const branchFacadeFileNameEl = document.getElementById('branch-facade-file-name');
 
       function getActiveSlug(): string {
         try {
@@ -541,6 +791,292 @@ const NAV_PILLS: NavPill[] = [
         renderCreatedProductCards();
         closeCreateProductModal();
         openMenuModal();
+      });
+
+      function branchesStorageKey(slug: string): string {
+        return `saas_branches_${slug}`;
+      }
+
+      function selectedBranchStorageKey(slug: string): string {
+        return `saas_selected_branch_${slug}`;
+      }
+
+      function loadBranches(slug: string): BranchCardItem[] {
+        try {
+          const raw = window.localStorage.getItem(branchesStorageKey(slug));
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as BranchCardItem[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveBranches(slug: string, items: BranchCardItem[]) {
+        try {
+          window.localStorage.setItem(branchesStorageKey(slug), JSON.stringify(items));
+        } catch {
+          // Ignorar errores de cuota de almacenamiento local
+        }
+      }
+
+      function loadSelectedBranchId(slug: string): string {
+        try {
+          return window.localStorage.getItem(selectedBranchStorageKey(slug)) ?? '';
+        } catch {
+          return '';
+        }
+      }
+
+      function saveSelectedBranchId(slug: string, id: string) {
+        try {
+          window.localStorage.setItem(selectedBranchStorageKey(slug), id);
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+      }
+
+      let branches: BranchCardItem[] = loadBranches(activeSlug);
+      let selectedBranchId: string = loadSelectedBranchId(activeSlug);
+
+      function syncActiveBranchBadge() {
+        if (!activeBranchNameEl) return;
+        const found = branches.find((b) => b.id === selectedBranchId) ?? branches[0];
+        activeBranchNameEl.textContent = found ? found.name : 'Principal';
+      }
+
+      function selectBranch(branchId: string) {
+        selectedBranchId = branchId;
+        saveSelectedBranchId(activeSlug, branchId);
+        syncActiveBranchBadge();
+        renderCreatedBranchCards();
+      }
+
+      function renderCreatedBranchCards() {
+        if (!createdBranchesGrid) return;
+        createdBranchesGrid.innerHTML = '';
+
+        branches.forEach((branch, index) => {
+          const isSelected =
+            branch.id === selectedBranchId || (!selectedBranchId && index === 0);
+
+          const card = document.createElement('article');
+          card.className = isSelected
+            ? 'flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-white shadow-xs'
+            : 'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs';
+
+          const mediaBox = document.createElement('div');
+          mediaBox.className = 'h-36 w-full overflow-hidden bg-slate-100';
+
+          const img = document.createElement('img');
+          img.src = branch.facadePhotoDataUrl;
+          img.alt = `Fachada de ${branch.name}`;
+          img.className = 'h-full w-full object-cover';
+          mediaBox.appendChild(img);
+
+          const body = document.createElement('div');
+          body.className = 'flex flex-1 flex-col justify-between p-3.5';
+
+          const info = document.createElement('div');
+          const title = document.createElement('h3');
+          title.className = 'truncate text-sm font-bold text-slate-950';
+          title.textContent = branch.name;
+
+          const muni = document.createElement('p');
+          muni.className = 'mt-0.5 truncate text-xs font-semibold text-slate-700';
+          muni.textContent = branch.municipality;
+
+          const addr = document.createElement('p');
+          addr.className = 'mt-1 line-clamp-2 text-xs text-slate-600';
+          addr.textContent = branch.address;
+
+          const wa = document.createElement('p');
+          wa.className = 'mt-1.5 truncate font-mono text-[11px] text-slate-500';
+          wa.textContent = `WhatsApp: ${branch.whatsapp}`;
+
+          info.appendChild(title);
+          info.appendChild(muni);
+          info.appendChild(addr);
+          info.appendChild(wa);
+
+          const linksRow = document.createElement('div');
+          linksRow.className = 'mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold';
+
+          const mapsLink = document.createElement('a');
+          mapsLink.href = branch.mapsUrl;
+          mapsLink.target = '_blank';
+          mapsLink.rel = 'noopener noreferrer';
+          mapsLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
+          mapsLink.textContent = 'Maps';
+
+          const wazeLink = document.createElement('a');
+          wazeLink.href = branch.wazeUrl;
+          wazeLink.target = '_blank';
+          wazeLink.rel = 'noopener noreferrer';
+          wazeLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
+          wazeLink.textContent = 'Waze';
+
+          linksRow.appendChild(mapsLink);
+          linksRow.appendChild(wazeLink);
+
+          const chooseBtn = document.createElement('button');
+          chooseBtn.type = 'button';
+          chooseBtn.className = isSelected
+            ? 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white'
+            : 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500';
+          chooseBtn.textContent = isSelected ? 'Sucursal seleccionada' : 'Seleccionar sucursal';
+          chooseBtn.addEventListener('click', () => selectBranch(branch.id));
+
+          body.appendChild(info);
+          body.appendChild(linksRow);
+          body.appendChild(chooseBtn);
+
+          card.appendChild(mediaBox);
+          card.appendChild(body);
+          createdBranchesGrid.appendChild(card);
+        });
+      }
+
+      syncActiveBranchBadge();
+      renderCreatedBranchCards();
+
+      function openBranchesModal() {
+        renderCreatedBranchCards();
+        branchesModal?.classList.remove('hidden');
+        branchesModal?.classList.add('flex');
+      }
+
+      function closeBranchesModal() {
+        branchesModal?.classList.add('hidden');
+        branchesModal?.classList.remove('flex');
+      }
+
+      function resetCreateBranchForm() {
+        createBranchForm?.reset();
+        if (createBranchError) {
+          createBranchError.textContent = '';
+          createBranchError.classList.add('hidden');
+        }
+        if (branchFacadePreviewWrap) {
+          branchFacadePreviewWrap.classList.add('hidden');
+          branchFacadePreviewWrap.classList.remove('flex');
+        }
+        if (branchFacadePreviewImg) {
+          branchFacadePreviewImg.src = '';
+        }
+        if (branchFacadeFileNameEl) {
+          branchFacadeFileNameEl.textContent = '';
+        }
+      }
+
+      function openCreateBranchModal() {
+        resetCreateBranchForm();
+        createBranchModal?.classList.remove('hidden');
+        createBranchModal?.classList.add('flex');
+      }
+
+      function closeCreateBranchModal() {
+        createBranchModal?.classList.add('hidden');
+        createBranchModal?.classList.remove('flex');
+      }
+
+      branchesNavBtn?.addEventListener('click', (event) => {
+        event.preventDefault();
+        openBranchesModal();
+      });
+
+      closeBranchesModalBtn?.addEventListener('click', closeBranchesModal);
+      openCreateBranchCard?.addEventListener('click', openCreateBranchModal);
+      closeCreateBranchBtn?.addEventListener('click', closeCreateBranchModal);
+
+      branchesModal?.addEventListener('click', (event) => {
+        if (event.target === branchesModal) {
+          closeBranchesModal();
+        }
+      });
+
+      createBranchModal?.addEventListener('click', (event) => {
+        if (event.target === createBranchModal) {
+          closeCreateBranchModal();
+        }
+      });
+
+      branchFacadeInput?.addEventListener('change', () => {
+        const file = branchFacadeInput.files?.[0];
+        if (!file || !branchFacadePreviewWrap || !branchFacadePreviewImg || !branchFacadeFileNameEl) {
+          return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        branchFacadePreviewImg.src = objectUrl;
+        branchFacadeFileNameEl.textContent = file.name;
+        branchFacadePreviewWrap.classList.remove('hidden');
+        branchFacadePreviewWrap.classList.add('flex');
+      });
+
+      function showBranchError(message: string) {
+        if (!createBranchError) return;
+        createBranchError.textContent = message;
+        createBranchError.classList.remove('hidden');
+      }
+
+      createBranchForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (createBranchError) {
+          createBranchError.textContent = '';
+          createBranchError.classList.add('hidden');
+        }
+
+        const whatsapp = branchWhatsappInput?.value.trim() ?? '';
+        const name = branchNameInput?.value.trim() ?? '';
+        const municipality = branchMunicipalityInput?.value.trim() ?? '';
+        const address = branchAddressInput?.value.trim() ?? '';
+        const mapsUrl = branchMapsInput?.value.trim() ?? '';
+        const wazeUrl = branchWazeInput?.value.trim() ?? '';
+        const facadeFile = branchFacadeInput?.files?.[0];
+
+        if (
+          !whatsapp ||
+          !name ||
+          !municipality ||
+          !address ||
+          !mapsUrl ||
+          !wazeUrl ||
+          !facadeFile
+        ) {
+          showBranchError(
+            'Completa WhatsApp, nombre de la sucursal, municipio, dirección, Maps, Waze y foto de fachada.'
+          );
+          return;
+        }
+
+        let facadePhotoDataUrl = '';
+        try {
+          facadePhotoDataUrl = await readFileAsDataUrl(facadeFile);
+        } catch {
+          showBranchError('No se pudo procesar la foto de fachada. Intenta con otra imagen.');
+          return;
+        }
+
+        const newBranch: BranchCardItem = {
+          id: `branch-${Date.now()}`,
+          whatsapp,
+          name,
+          municipality,
+          address,
+          mapsUrl,
+          wazeUrl,
+          facadePhotoDataUrl,
+        };
+
+        branches = [newBranch, ...branches];
+        saveBranches(activeSlug, branches);
+        selectedBranchId = newBranch.id;
+        saveSelectedBranchId(activeSlug, newBranch.id);
+        syncActiveBranchBadge();
+        renderCreatedBranchCards();
+        closeCreateBranchModal();
+        openBranchesModal();
       });
     </script>
   </body>
