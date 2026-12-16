@@ -1,0 +1,671 @@
+---
+import '../../styles/global.css';
+
+export function getStaticPaths() {
+  return [{ params: { slug: 'costa-azul' } }];
+}
+
+const { slug } = Astro.params;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tienda · TuTienda.app</title>
+  </head>
+  <body
+    data-store-slug={slug ?? 'costa-azul'}
+    class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200"
+  >
+    <div class="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
+      <!-- Encabezado minimalista de la tienda -->
+      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <p id="store-badge" class="text-xs font-bold tracking-wider text-slate-400 uppercase">
+            El Salvador
+          </p>
+          <h1 id="store-heading" class="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Cargando tienda...
+          </h1>
+          <p id="store-subtitle" class="mt-1 text-xs text-slate-600"></p>
+        </div>
+
+        <a
+          href="/"
+          class="text-xs font-extrabold tracking-tight text-slate-950 sm:text-sm"
+        >
+          TuTienda<span class="text-slate-400">.app</span>
+        </a>
+      </header>
+
+      <!-- Selector de sucursal activa para el pedido -->
+      <section class="mt-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-950">1. Elige la sucursal</h2>
+            <p class="text-xs text-slate-500">
+              Tu pedido se enviará al WhatsApp de la sucursal seleccionada.
+            </p>
+          </div>
+          <span id="selected-branch-wa-label" class="font-mono text-xs font-semibold text-slate-600"></span>
+        </div>
+
+        <div id="client-branches-grid" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </section>
+
+      <!-- Catálogo de productos (formato 4:5) -->
+      <section class="mt-8">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-950">2. Productos</h2>
+            <p class="text-xs text-slate-500">
+              Agrega unidades de los productos disponibles para armar tu orden.
+            </p>
+          </div>
+          <span id="catalog-count-label" class="text-xs font-semibold text-slate-500"></span>
+        </div>
+
+        <div id="client-products-grid" class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3"></div>
+      </section>
+
+      <!-- Resumen del pedido, pago y despacho -->
+      <section class="mt-10 rounded-3xl border border-slate-300/80 bg-white p-5 sm:p-7">
+        <h2 class="text-base font-bold text-slate-950">3. Datos y envío por WhatsApp</h2>
+
+        <form id="client-checkout-form" class="mt-5 space-y-5" novalidate>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="checkout-customer-name" class="block text-xs font-bold text-slate-800">
+                Tu nombre *
+              </label>
+              <input
+                id="checkout-customer-name"
+                name="customerName"
+                type="text"
+                required
+                placeholder="Ej. Valeria Menjívar"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="checkout-dispatch-type" class="block text-xs font-bold text-slate-800">
+                Despacho *
+              </label>
+              <select
+                id="checkout-dispatch-type"
+                name="dispatchType"
+                required
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+              >
+                <option value="Envío">Envío</option>
+                <option value="Retiro en sucursal">Retiro en sucursal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="checkout-payment-method" class="block text-xs font-bold text-slate-800">
+                Método de pago *
+              </label>
+              <select
+                id="checkout-payment-method"
+                name="paymentMethod"
+                required
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+              >
+                <option value="Transferencia">Transferencia</option>
+                <option value="Link de pago">Link de pago</option>
+                <option value="Contra entrega">Contra entrega</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="checkout-notes" class="block text-xs font-bold text-slate-800">
+                Referencia o dirección de entrega
+              </label>
+              <input
+                id="checkout-notes"
+                name="notes"
+                type="text"
+                placeholder="Colonia, punto de referencia o indicación"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Detalle de artículos seleccionados -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span>Resumen de tu pedido</span>
+              <span id="checkout-total-label" class="text-sm font-extrabold text-slate-950">$0.00</span>
+            </div>
+            <ul id="checkout-items-list" class="mt-2.5 space-y-1 text-xs text-slate-600"></ul>
+          </div>
+
+          <p
+            id="checkout-error"
+            role="alert"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
+          ></p>
+
+          <p
+            id="checkout-confirmed"
+            class="hidden rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800"
+          ></p>
+
+          <button
+            type="submit"
+            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99] sm:w-1/3"
+          >
+            Pedir por WhatsApp
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <script>
+      interface StoreProfile {
+        name: string;
+        slug: string;
+        department?: string;
+        municipality?: string;
+        businessAddress?: string;
+      }
+
+      interface MenuProductCard {
+        id: string;
+        name: string;
+        description: string;
+        price: number;
+        photoDataUrl: string;
+      }
+
+      interface BranchCardItem {
+        id: string;
+        whatsapp: string;
+        name: string;
+        municipality: string;
+        address: string;
+        mapsUrl: string;
+        wazeUrl: string;
+        facadePhotoDataUrl: string;
+      }
+
+      interface OrderRowItem {
+        id: string;
+        branchWhatsapp: string;
+        source: 'whatsapp';
+        customer: string;
+        status: string;
+        payment: string;
+        total: string;
+        dispatch: string;
+      }
+
+      const STORES_KEY = 'saas_custom_stores_v1';
+      const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+
+      const pageSlug = document.body.dataset.storeSlug ?? 'costa-azul';
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
+      const urlSlug =
+        pathParts[0] === 'tienda' && pathParts[1] ? decodeURIComponent(pathParts[1]) : pageSlug;
+      const storeSlug = urlSlug || 'costa-azul';
+
+      const storeBadge = document.getElementById('store-badge');
+      const storeHeading = document.getElementById('store-heading');
+      const storeSubtitle = document.getElementById('store-subtitle');
+      const selectedBranchWaLabel = document.getElementById('selected-branch-wa-label');
+      const clientBranchesGrid = document.getElementById('client-branches-grid');
+      const clientProductsGrid = document.getElementById('client-products-grid');
+      const catalogCountLabel = document.getElementById('catalog-count-label');
+
+      const checkoutForm = document.getElementById('client-checkout-form') as HTMLFormElement | null;
+      const customerNameInput = document.getElementById(
+        'checkout-customer-name'
+      ) as HTMLInputElement | null;
+      const dispatchSelect = document.getElementById(
+        'checkout-dispatch-type'
+      ) as HTMLSelectElement | null;
+      const paymentSelect = document.getElementById(
+        'checkout-payment-method'
+      ) as HTMLSelectElement | null;
+      const notesInput = document.getElementById('checkout-notes') as HTMLInputElement | null;
+      const totalLabel = document.getElementById('checkout-total-label');
+      const itemsListEl = document.getElementById('checkout-items-list');
+      const errorEl = document.getElementById('checkout-error');
+      const confirmedEl = document.getElementById('checkout-confirmed');
+
+      function normalizePhone(raw: string): string {
+        return raw.replace(/[^0-9]/g, '');
+      }
+
+      function formatTitleFromSlug(slug: string): string {
+        return slug
+          .split('-')
+          .filter(Boolean)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
+      }
+
+      function readStoreProfile(slug: string): StoreProfile {
+        try {
+          const raw = window.localStorage.getItem(STORES_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              const found = parsed.find((item) => item?.slug === slug) as StoreProfile | undefined;
+              if (found?.name) return found;
+            }
+          }
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+        return {
+          name: formatTitleFromSlug(slug) || 'Tienda',
+          slug,
+          department: 'El Salvador',
+        };
+      }
+
+      function loadProducts(slug: string): MenuProductCard[] {
+        try {
+          const raw = window.localStorage.getItem(`saas_menu_products_${slug}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as MenuProductCard[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function loadBranches(slug: string): BranchCardItem[] {
+        try {
+          const raw = window.localStorage.getItem(`saas_branches_${slug}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as BranchCardItem[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function loadSelectedBranchId(slug: string): string {
+        try {
+          return window.localStorage.getItem(`saas_selected_branch_${slug}`) ?? '';
+        } catch {
+          return '';
+        }
+      }
+
+      function saveSelectedBranchId(slug: string, id: string) {
+        try {
+          window.localStorage.setItem(`saas_selected_branch_${slug}`, id);
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+      }
+
+      function appendOrderForStore(slug: string, order: OrderRowItem) {
+        try {
+          const key = `saas_orders_${slug}`;
+          const raw = window.localStorage.getItem(key);
+          const current: OrderRowItem[] = raw ? (JSON.parse(raw) as OrderRowItem[]) : [];
+          const next = Array.isArray(current) ? [order, ...current] : [order];
+          window.localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+      }
+
+      const storeProfile = readStoreProfile(storeSlug);
+      const products: MenuProductCard[] = loadProducts(storeSlug);
+      const branches: BranchCardItem[] = loadBranches(storeSlug);
+      let selectedBranchId: string = loadSelectedBranchId(storeSlug);
+
+      const quantities: Record<string, number> = {};
+
+      document.title = `${storeProfile.name} · TuTienda.app`;
+      if (storeHeading) storeHeading.textContent = storeProfile.name;
+      if (storeBadge) {
+        const loc = [storeProfile.municipality, storeProfile.department]
+          .filter(Boolean)
+          .join(', ');
+        storeBadge.textContent = loc || 'El Salvador';
+      }
+      if (storeSubtitle) {
+        storeSubtitle.textContent = storeProfile.businessAddress || `/tienda/${storeSlug}`;
+      }
+
+      try {
+        window.localStorage.setItem(ACTIVE_STORE_KEY, storeSlug);
+      } catch {
+        // Ignorar errores de almacenamiento local
+      }
+
+      function getActiveBranch(): BranchCardItem | undefined {
+        return branches.find((b) => b.id === selectedBranchId) ?? branches[0];
+      }
+
+      function syncBranchHeaderLabel() {
+        const active = getActiveBranch();
+        if (selectedBranchWaLabel) {
+          selectedBranchWaLabel.textContent = active
+            ? `${active.name} · WhatsApp ${active.whatsapp}`
+            : 'Sin sucursales registradas aún';
+        }
+      }
+
+      function renderBranches() {
+        if (!clientBranchesGrid) return;
+        clientBranchesGrid.innerHTML = '';
+
+        const activeBranch = getActiveBranch();
+
+        if (branches.length === 0) {
+          const empty = document.createElement('p');
+          empty.className =
+            'col-span-full rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500';
+          empty.textContent =
+            'Aún no hay sucursales creadas para este negocio en el panel de administración.';
+          clientBranchesGrid.appendChild(empty);
+          syncBranchHeaderLabel();
+          return;
+        }
+
+        branches.forEach((branch) => {
+          const isSelected = activeBranch?.id === branch.id;
+
+          const card = document.createElement('article');
+          card.className = isSelected
+            ? 'flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-white'
+            : 'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
+
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'h-32 w-full overflow-hidden bg-slate-100';
+
+          const img = document.createElement('img');
+          img.src = branch.facadePhotoDataUrl;
+          img.alt = `Fachada de ${branch.name}`;
+          img.className = 'h-full w-full object-cover';
+          imgWrap.appendChild(img);
+
+          const body = document.createElement('div');
+          body.className = 'flex flex-1 flex-col justify-between p-3.5';
+
+          const info = document.createElement('div');
+          const title = document.createElement('h3');
+          title.className = 'truncate text-sm font-bold text-slate-950';
+          title.textContent = branch.name;
+
+          const muni = document.createElement('p');
+          muni.className = 'mt-0.5 truncate text-xs font-semibold text-slate-700';
+          muni.textContent = branch.municipality;
+
+          const addr = document.createElement('p');
+          addr.className = 'mt-1 line-clamp-2 text-xs text-slate-600';
+          addr.textContent = branch.address;
+
+          info.appendChild(title);
+          info.appendChild(muni);
+          info.appendChild(addr);
+
+          const mapsRow = document.createElement('div');
+          mapsRow.className = 'mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold';
+
+          const mapsLink = document.createElement('a');
+          mapsLink.href = branch.mapsUrl;
+          mapsLink.target = '_blank';
+          mapsLink.rel = 'noopener noreferrer';
+          mapsLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
+          mapsLink.textContent = 'Maps';
+
+          const wazeLink = document.createElement('a');
+          wazeLink.href = branch.wazeUrl;
+          wazeLink.target = '_blank';
+          wazeLink.rel = 'noopener noreferrer';
+          wazeLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
+          wazeLink.textContent = 'Waze';
+
+          mapsRow.appendChild(mapsLink);
+          mapsRow.appendChild(wazeLink);
+
+          const selectBtn = document.createElement('button');
+          selectBtn.type = 'button';
+          selectBtn.className = isSelected
+            ? 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white'
+            : 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500';
+          selectBtn.textContent = isSelected ? 'Sucursal elegida' : 'Elegir sucursal';
+          selectBtn.addEventListener('click', () => {
+            selectedBranchId = branch.id;
+            saveSelectedBranchId(storeSlug, branch.id);
+            syncBranchHeaderLabel();
+            renderBranches();
+          });
+
+          body.appendChild(info);
+          body.appendChild(mapsRow);
+          body.appendChild(selectBtn);
+
+          card.appendChild(imgWrap);
+          card.appendChild(body);
+          clientBranchesGrid.appendChild(card);
+        });
+
+        syncBranchHeaderLabel();
+      }
+
+      function computeTotal(): number {
+        return products.reduce((acc, p) => acc + p.price * (quantities[p.id] ?? 0), 0);
+      }
+
+      function renderSummary() {
+        if (!itemsListEl || !totalLabel) return;
+        itemsListEl.innerHTML = '';
+
+        const selectedItems = products.filter((p) => (quantities[p.id] ?? 0) > 0);
+        if (selectedItems.length === 0) {
+          const li = document.createElement('li');
+          li.textContent = 'Aún no has seleccionado productos.';
+          itemsListEl.appendChild(li);
+          totalLabel.textContent = '$0.00';
+          return;
+        }
+
+        selectedItems.forEach((p) => {
+          const qty = quantities[p.id] ?? 0;
+          const li = document.createElement('li');
+          li.textContent = `${qty}x ${p.name} — $${(p.price * qty).toFixed(2)}`;
+          itemsListEl.appendChild(li);
+        });
+
+        totalLabel.textContent = `$${computeTotal().toFixed(2)}`;
+      }
+
+      function renderProducts() {
+        if (!clientProductsGrid) return;
+        clientProductsGrid.innerHTML = '';
+
+        if (catalogCountLabel) {
+          catalogCountLabel.textContent =
+            products.length === 1 ? '1 producto' : `${products.length} productos`;
+        }
+
+        if (products.length === 0) {
+          const empty = document.createElement('p');
+          empty.className =
+            'col-span-full rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500';
+          empty.textContent = 'Este negocio aún no ha publicado productos en su menú.';
+          clientProductsGrid.appendChild(empty);
+          renderSummary();
+          return;
+        }
+
+        products.forEach((product) => {
+          const qty = quantities[product.id] ?? 0;
+
+          const card = document.createElement('article');
+          card.className =
+            'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
+
+          const media = document.createElement('div');
+          media.className = 'aspect-[4/5] w-full overflow-hidden bg-slate-100';
+
+          const img = document.createElement('img');
+          img.src = product.photoDataUrl;
+          img.alt = product.name;
+          img.className = 'h-full w-full object-cover';
+          media.appendChild(img);
+
+          const body = document.createElement('div');
+          body.className = 'flex flex-1 flex-col justify-between p-4';
+
+          const top = document.createElement('div');
+          const title = document.createElement('h3');
+          title.className = 'text-sm font-bold text-slate-950';
+          title.textContent = product.name;
+
+          const desc = document.createElement('p');
+          desc.className = 'mt-1 text-xs text-slate-600';
+          desc.textContent = product.description;
+
+          top.appendChild(title);
+          top.appendChild(desc);
+
+          const footer = document.createElement('div');
+          footer.className = 'mt-4 flex items-center justify-between gap-2';
+
+          const price = document.createElement('span');
+          price.className = 'text-sm font-extrabold text-slate-950';
+          price.textContent = `$${product.price.toFixed(2)}`;
+
+          const qtyBox = document.createElement('div');
+          qtyBox.className = 'flex items-center gap-2';
+
+          const minusBtn = document.createElement('button');
+          minusBtn.type = 'button';
+          minusBtn.className =
+            'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 hover:border-slate-950';
+          minusBtn.textContent = '-';
+          minusBtn.addEventListener('click', () => {
+            quantities[product.id] = Math.max(0, (quantities[product.id] ?? 0) - 1);
+            renderProducts();
+            renderSummary();
+          });
+
+          const qtyText = document.createElement('span');
+          qtyText.className = 'w-5 text-center text-xs font-bold text-slate-950';
+          qtyText.textContent = String(qty);
+
+          const plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.className =
+            'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white hover:bg-slate-800';
+          plusBtn.textContent = '+';
+          plusBtn.addEventListener('click', () => {
+            quantities[product.id] = (quantities[product.id] ?? 0) + 1;
+            renderProducts();
+            renderSummary();
+          });
+
+          qtyBox.appendChild(minusBtn);
+          qtyBox.appendChild(qtyText);
+          qtyBox.appendChild(plusBtn);
+
+          footer.appendChild(price);
+          footer.appendChild(qtyBox);
+
+          body.appendChild(top);
+          body.appendChild(footer);
+
+          card.appendChild(media);
+          card.appendChild(body);
+          clientProductsGrid.appendChild(card);
+        });
+
+        renderSummary();
+      }
+
+      renderBranches();
+      renderProducts();
+
+      checkoutForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (errorEl) {
+          errorEl.textContent = '';
+          errorEl.classList.add('hidden');
+        }
+        if (confirmedEl) {
+          confirmedEl.textContent = '';
+          confirmedEl.classList.add('hidden');
+        }
+
+        const activeBranch = getActiveBranch();
+        if (!activeBranch) {
+          if (errorEl) {
+            errorEl.textContent = 'No hay una sucursal con WhatsApp disponible para este pedido.';
+            errorEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const customerName = customerNameInput?.value.trim() ?? '';
+        const dispatchType = dispatchSelect?.value ?? 'Envío';
+        const paymentMethod = paymentSelect?.value ?? 'Transferencia';
+        const notes = notesInput?.value.trim() ?? '';
+        const selectedItems = products.filter((p) => (quantities[p.id] ?? 0) > 0);
+
+        if (!customerName || selectedItems.length === 0) {
+          if (errorEl) {
+            errorEl.textContent = 'Escribe tu nombre y agrega al menos un producto al pedido.';
+            errorEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const totalAmount = computeTotal();
+        const itemLines = selectedItems.map((p) => {
+          const q = quantities[p.id] ?? 0;
+          return `- ${q}x ${p.name} ($${(p.price * q).toFixed(2)})`;
+        });
+
+        const message = [
+          `Hola ${storeProfile.name} (${activeBranch.name}), quiero hacer un pedido:`,
+          ...itemLines,
+          `Total: $${totalAmount.toFixed(2)}`,
+          `Cliente: ${customerName}`,
+          `Pago: ${paymentMethod}`,
+          `Despacho: ${dispatchType}`,
+          notes ? `Nota / dirección: ${notes}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const recordedOrder: OrderRowItem = {
+          id: `wa-${Date.now()}`,
+          branchWhatsapp: normalizePhone(activeBranch.whatsapp),
+          source: 'whatsapp',
+          customer: customerName,
+          status: 'Pendiente',
+          payment: paymentMethod,
+          total: `$${totalAmount.toFixed(2)}`,
+          dispatch: dispatchType,
+        };
+
+        appendOrderForStore(storeSlug, recordedOrder);
+
+        const waDigits = normalizePhone(activeBranch.whatsapp);
+        const waUrl = `https://wa.me/${encodeURIComponent(waDigits)}?text=${encodeURIComponent(message)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+        if (confirmedEl) {
+          confirmedEl.textContent = `Pedido preparado para el WhatsApp de ${activeBranch.name} (${activeBranch.whatsapp}).`;
+          confirmedEl.classList.remove('hidden');
+        }
+      });
+    </script>
+  </body>
+</html>
