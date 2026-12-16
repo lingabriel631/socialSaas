@@ -52,7 +52,7 @@ const { slug } = Astro.params;
           <span id="selected-branch-wa-label" class="font-mono text-xs font-semibold text-slate-600"></span>
         </div>
 
-        <div id="client-branches-grid" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="client-branches-grid" class="mt-4 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
       </section>
 
       <!-- Catálogo de productos (formato 4:5) -->
@@ -67,7 +67,7 @@ const { slug } = Astro.params;
           <span id="catalog-count-label" class="text-xs font-semibold text-slate-500"></span>
         </div>
 
-        <div id="client-products-grid" class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3"></div>
+        <div id="client-products-grid" class="mt-5 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 md:grid-cols-3"></div>
       </section>
 
       <!-- Resumen del pedido, pago y despacho -->
@@ -381,16 +381,16 @@ const { slug } = Astro.params;
 
           const card = document.createElement('article');
           card.className = isSelected
-            ? 'flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-white'
-            : 'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
+            ? 'flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-white'
+            : 'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
 
           const imgWrap = document.createElement('div');
-          imgWrap.className = 'h-32 w-full overflow-hidden bg-slate-100';
+          imgWrap.className = 'relative h-32 w-full shrink-0 overflow-hidden bg-slate-100';
 
           const img = document.createElement('img');
           img.src = branch.facadePhotoDataUrl;
           img.alt = `Fachada de ${branch.name}`;
-          img.className = 'h-full w-full object-cover';
+          img.className = 'absolute inset-0 h-full w-full object-cover object-center';
           imgWrap.appendChild(img);
 
           const body = document.createElement('div');
@@ -509,15 +509,15 @@ const { slug } = Astro.params;
 
           const card = document.createElement('article');
           card.className =
-            'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
+            'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
 
           const media = document.createElement('div');
-          media.className = 'aspect-[4/5] w-full overflow-hidden bg-slate-100';
+          media.className = 'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-slate-100';
 
           const img = document.createElement('img');
           img.src = product.photoDataUrl;
           img.alt = product.name;
-          img.className = 'h-full w-full object-cover';
+          img.className = 'absolute inset-0 h-full w-full object-cover object-center';
           media.appendChild(img);
 
           const body = document.createElement('div');
