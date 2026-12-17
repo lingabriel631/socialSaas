@@ -19,103 +19,166 @@ const { slug } = Astro.params;
     data-store-slug={slug ?? 'costa-azul'}
     class="min-h-dvh bg-white text-slate-950 antialiased selection:bg-slate-200"
   >
-    <div class="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-      <!-- Encabezado minimalista de la tienda -->
-      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <p id="store-badge" class="text-xs font-bold tracking-wider text-slate-400 uppercase">
-            El Salvador
-          </p>
-          <h1 id="store-heading" class="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
-            Cargando tienda...
-          </h1>
-          <p id="store-subtitle" class="mt-1 text-xs text-slate-600"></p>
+    <div class="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-8 sm:pt-9">
+      <!-- Encabezado: logo + Nombre del negocio + Sucursal -->
+      <header class="flex items-center gap-4 sm:gap-6">
+        <div
+          id="store-logo-box"
+          class="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-200 text-lg font-extrabold text-slate-950 sm:h-32 sm:w-32 sm:text-xl"
+        >
+          <span id="store-logo-fallback">logo</span>
+          <img
+            id="store-logo-img"
+            alt="Logo del negocio"
+            class="absolute inset-0 hidden h-full w-full object-cover object-center"
+          />
         </div>
 
-        <a
-          href="/"
-          class="text-xs font-extrabold tracking-tight text-slate-950 sm:text-sm"
-        >
-          TuTienda<span class="text-slate-400">.app</span>
-        </a>
+        <div class="min-w-0 flex-1">
+          <h1
+            id="store-name-heading"
+            class="truncate text-lg font-extrabold tracking-tight text-slate-950 sm:text-2xl"
+          >
+            Nombre del negocio
+          </h1>
+
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <span
+              id="store-branch-label"
+              class="text-base font-extrabold tracking-tight text-slate-950 sm:text-xl"
+            >
+              Sucursal
+            </span>
+            <select
+              id="branch-selector"
+              aria-label="Seleccionar sucursal"
+              class="hidden rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 focus:border-slate-950 focus:outline-none"
+            ></select>
+          </div>
+        </div>
       </header>
 
-      <!-- Selector de sucursal activa para el pedido -->
-      <section class="mt-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-bold text-slate-950">1. Elige la sucursal</h2>
-            <p class="text-xs text-slate-500">
-              Tu pedido se enviará al WhatsApp de la sucursal seleccionada.
-            </p>
+      <!-- Barra fija al hacer scroll: Categorías + Buscar productos + Mi Carrito $ -->
+      <div class="sticky top-0 z-30 mt-6 -mx-4 border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur-xs sm:-mx-8 sm:px-8">
+        <!-- Fila de categorías -->
+        <div
+          id="categories-bar"
+          role="tablist"
+          aria-label="Categorías de productos"
+          class="flex items-center gap-2.5 overflow-x-auto pb-1 sm:flex-wrap sm:gap-3.5 sm:overflow-visible sm:pb-0"
+        ></div>
+
+        <!-- Fila de búsqueda y carrito -->
+        <div class="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div class="relative w-full sm:max-w-sm">
+            <input
+              id="search-products-input"
+              type="search"
+              placeholder="Buscar productos"
+              aria-label="Buscar productos"
+              class="h-10 w-full rounded-full border border-slate-500 bg-white px-4 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none sm:h-11"
+            />
           </div>
-          <span id="selected-branch-wa-label" class="font-mono text-xs font-semibold text-slate-600"></span>
+
+          <button
+            id="open-cart-modal-btn"
+            type="button"
+            class="flex h-10 w-full cursor-pointer items-center justify-between rounded-full border border-slate-500 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-slate-950 sm:h-11 sm:w-64"
+          >
+            <span>Mi Carrito</span>
+            <span id="cart-button-total" class="font-bold text-slate-950">$</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenido principal: Promociones y Menu -->
+      <main class="mt-6 space-y-10">
+        <!-- Sección Promociones -->
+        <section id="promotions-section">
+          <h2 class="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+            Promociones
+          </h2>
+
+          <div
+            id="promotions-grid"
+            class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          ></div>
+        </section>
+
+        <!-- Sección Menu -->
+        <section id="menu-section">
+          <h2 class="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+            Menu
+          </h2>
+
+          <div
+            id="menu-grid"
+            class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          ></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal de Carrito -->
+    <div
+      id="cart-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 id="cart-modal-title" class="text-lg font-extrabold text-slate-950">
+              Mi Carrito
+            </h2>
+            <p id="cart-branch-caption" class="mt-0.5 text-xs text-slate-500"></p>
+          </div>
+
+          <button
+            id="close-cart-modal-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-slate-950"
+          >
+            Cerrar
+          </button>
         </div>
 
-        <div id="client-branches-grid" class="mt-4 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
-      </section>
+        <!-- Productos en el carrito -->
+        <div id="cart-items-container" class="mt-4 space-y-3"></div>
 
-      <!-- Catálogo de productos (formato 4:5) -->
-      <section class="mt-8">
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-950">2. Productos</h2>
-            <p class="text-xs text-slate-500">
-              Agrega unidades de los productos disponibles para armar tu orden.
-            </p>
-          </div>
-          <span id="catalog-count-label" class="text-xs font-semibold text-slate-500"></span>
+        <!-- Total del carrito -->
+        <div class="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
+          <span class="text-sm font-bold text-slate-700">Total</span>
+          <span id="cart-modal-total" class="text-lg font-extrabold text-slate-950">$0.00</span>
         </div>
 
-        <div id="client-products-grid" class="mt-5 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 md:grid-cols-3"></div>
-      </section>
-
-      <!-- Resumen del pedido, pago y despacho -->
-      <section class="mt-10 rounded-3xl border border-slate-300/80 bg-white p-5 sm:p-7">
-        <h2 class="text-base font-bold text-slate-950">3. Datos y envío por WhatsApp</h2>
-
-        <form id="client-checkout-form" class="mt-5 space-y-5" novalidate>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label for="checkout-customer-name" class="block text-xs font-bold text-slate-800">
-                Tu nombre *
-              </label>
-              <input
-                id="checkout-customer-name"
-                name="customerName"
-                type="text"
-                required
-                placeholder="Ej. Valeria Menjívar"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="checkout-dispatch-type" class="block text-xs font-bold text-slate-800">
-                Despacho *
-              </label>
-              <select
-                id="checkout-dispatch-type"
-                name="dispatchType"
-                required
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
-              >
-                <option value="Envío">Envío</option>
-                <option value="Retiro en sucursal">Retiro en sucursal</option>
-              </select>
-            </div>
+        <!-- Datos para pedir por WhatsApp -->
+        <form id="cart-checkout-form" class="mt-5 space-y-3.5" novalidate>
+          <div>
+            <label for="cart-customer-name" class="block text-xs font-bold text-slate-800">
+              Nombre del cliente *
+            </label>
+            <input
+              id="cart-customer-name"
+              name="customerName"
+              type="text"
+              required
+              placeholder="Ej. Valeria Menjívar"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
           </div>
 
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label for="checkout-payment-method" class="block text-xs font-bold text-slate-800">
+              <label for="cart-payment-method" class="block text-xs font-bold text-slate-800">
                 Método de pago *
               </label>
               <select
-                id="checkout-payment-method"
+                id="cart-payment-method"
                 name="paymentMethod"
-                required
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
               >
                 <option value="Transferencia">Transferencia</option>
                 <option value="Link de pago">Link de pago</option>
@@ -124,75 +187,73 @@ const { slug } = Astro.params;
             </div>
 
             <div>
-              <label for="checkout-notes" class="block text-xs font-bold text-slate-800">
-                Referencia o dirección de entrega
+              <label for="cart-dispatch-type" class="block text-xs font-bold text-slate-800">
+                Despacho *
               </label>
-              <input
-                id="checkout-notes"
-                name="notes"
-                type="text"
-                placeholder="Colonia, punto de referencia o indicación"
-                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
-              />
+              <select
+                id="cart-dispatch-type"
+                name="dispatchType"
+                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
+              >
+                <option value="Envío">Envío</option>
+                <option value="Retiro en sucursal">Retiro en sucursal</option>
+              </select>
             </div>
           </div>
 
-          <!-- Detalle de artículos seleccionados -->
-          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-700">
-              <span>Resumen de tu pedido</span>
-              <span id="checkout-total-label" class="text-sm font-extrabold text-slate-950">$0.00</span>
-            </div>
-            <ul id="checkout-items-list" class="mt-2.5 space-y-1 text-xs text-slate-600"></ul>
+          <div>
+            <label for="cart-notes" class="block text-xs font-bold text-slate-800">
+              Dirección o referencia
+            </label>
+            <input
+              id="cart-notes"
+              name="notes"
+              type="text"
+              placeholder="Colonia, punto de referencia o indicación"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
           </div>
 
           <p
-            id="checkout-error"
+            id="cart-error-msg"
             role="alert"
-            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
-          ></p>
-
-          <p
-            id="checkout-confirmed"
-            class="hidden rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700"
           ></p>
 
           <button
             type="submit"
-            class="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-6 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99] sm:w-1/3"
+            class="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-5 text-sm font-bold text-white transition hover:bg-slate-500 active:scale-[0.99]"
           >
-            Pedir por WhatsApp
+            Enviar pedido por WhatsApp
           </button>
         </form>
-      </section>
+      </div>
     </div>
 
     <script>
-      interface StoreProfile {
-        name: string;
-        slug: string;
-        department?: string;
-        municipality?: string;
-        businessAddress?: string;
+      interface StoreRecord {
+        name?: string;
+        slug?: string;
+        logoDataUrl?: string;
       }
 
-      interface MenuProductCard {
+      interface BranchRecord {
+        id: string;
+        whatsapp: string;
+        name: string;
+        municipality?: string;
+        address?: string;
+        facadePhotoDataUrl?: string;
+      }
+
+      interface StorefrontProduct {
         id: string;
         name: string;
         description: string;
         price: number;
         photoDataUrl: string;
-      }
-
-      interface BranchCardItem {
-        id: string;
-        whatsapp: string;
-        name: string;
-        municipality: string;
-        address: string;
-        mapsUrl: string;
-        wazeUrl: string;
-        facadePhotoDataUrl: string;
+        category: string;
+        isPromo?: boolean;
       }
 
       interface OrderRowItem {
@@ -209,91 +270,91 @@ const { slug } = Astro.params;
       const STORES_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
 
-      const pageSlug = document.body.dataset.storeSlug ?? 'costa-azul';
-      const pathParts = window.location.pathname.split('/').filter(Boolean);
-      const urlSlug =
-        pathParts[0] === 'tienda' && pathParts[1] ? decodeURIComponent(pathParts[1]) : pageSlug;
-      const storeSlug = urlSlug || 'costa-azul';
+      const initialSlugAttr = document.body.dataset.storeSlug ?? 'costa-azul';
+      const pathSegments = window.location.pathname.split('/').filter(Boolean);
+      const storeSlug =
+        pathSegments[0] === 'tienda' && pathSegments[1]
+          ? decodeURIComponent(pathSegments[1])
+          : initialSlugAttr || 'costa-azul';
 
-      const storeBadge = document.getElementById('store-badge');
-      const storeHeading = document.getElementById('store-heading');
-      const storeSubtitle = document.getElementById('store-subtitle');
-      const selectedBranchWaLabel = document.getElementById('selected-branch-wa-label');
-      const clientBranchesGrid = document.getElementById('client-branches-grid');
-      const clientProductsGrid = document.getElementById('client-products-grid');
-      const catalogCountLabel = document.getElementById('catalog-count-label');
+      const storeLogoFallback = document.getElementById('store-logo-fallback');
+      const storeLogoImg = document.getElementById('store-logo-img') as HTMLImageElement | null;
+      const storeNameHeading = document.getElementById('store-name-heading');
+      const storeBranchLabel = document.getElementById('store-branch-label');
+      const branchSelector = document.getElementById('branch-selector') as HTMLSelectElement | null;
 
-      const checkoutForm = document.getElementById('client-checkout-form') as HTMLFormElement | null;
-      const customerNameInput = document.getElementById(
-        'checkout-customer-name'
+      const categoriesBar = document.getElementById('categories-bar');
+      const searchInput = document.getElementById('search-products-input') as HTMLInputElement | null;
+      const openCartBtn = document.getElementById('open-cart-modal-btn');
+      const cartButtonTotal = document.getElementById('cart-button-total');
+
+      const promotionsGrid = document.getElementById('promotions-grid');
+      const menuGrid = document.getElementById('menu-grid');
+
+      const cartModal = document.getElementById('cart-modal');
+      const closeCartBtn = document.getElementById('close-cart-modal-btn');
+      const cartBranchCaption = document.getElementById('cart-branch-caption');
+      const cartItemsContainer = document.getElementById('cart-items-container');
+      const cartModalTotal = document.getElementById('cart-modal-total');
+      const cartCheckoutForm = document.getElementById('cart-checkout-form') as HTMLFormElement | null;
+      const cartCustomerInput = document.getElementById(
+        'cart-customer-name'
       ) as HTMLInputElement | null;
-      const dispatchSelect = document.getElementById(
-        'checkout-dispatch-type'
+      const cartPaymentSelect = document.getElementById(
+        'cart-payment-method'
       ) as HTMLSelectElement | null;
-      const paymentSelect = document.getElementById(
-        'checkout-payment-method'
+      const cartDispatchSelect = document.getElementById(
+        'cart-dispatch-type'
       ) as HTMLSelectElement | null;
-      const notesInput = document.getElementById('checkout-notes') as HTMLInputElement | null;
-      const totalLabel = document.getElementById('checkout-total-label');
-      const itemsListEl = document.getElementById('checkout-items-list');
-      const errorEl = document.getElementById('checkout-error');
-      const confirmedEl = document.getElementById('checkout-confirmed');
+      const cartNotesInput = document.getElementById('cart-notes') as HTMLInputElement | null;
+      const cartErrorMsg = document.getElementById('cart-error-msg');
+
+      const CATEGORIES = ['Todas', 'Categoria', 'Bebidas', 'Combos', 'Postres'];
+
+      let activeCategory = 'Todas';
+      let searchQuery = '';
+      const cartQuantities: Record<string, number> = {};
 
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
       }
 
-      function formatTitleFromSlug(slug: string): string {
+      function formatSlugName(slug: string): string {
         return slug
           .split('-')
           .filter(Boolean)
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
           .join(' ');
       }
 
-      function readStoreProfile(slug: string): StoreProfile {
+      function readStoreInfo(slug: string): StoreRecord {
         try {
           const raw = window.localStorage.getItem(STORES_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
-              const found = parsed.find((item) => item?.slug === slug) as StoreProfile | undefined;
-              if (found?.name) return found;
+              const found = parsed.find((item) => item?.slug === slug) as StoreRecord | undefined;
+              if (found) return found;
             }
           }
         } catch {
           // Ignorar errores de almacenamiento local
         }
-        return {
-          name: formatTitleFromSlug(slug) || 'Tienda',
-          slug,
-          department: 'El Salvador',
-        };
+        return { name: formatSlugName(slug) || 'Nombre del negocio', slug };
       }
 
-      function loadProducts(slug: string): MenuProductCard[] {
-        try {
-          const raw = window.localStorage.getItem(`saas_menu_products_${slug}`);
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? (parsed as MenuProductCard[]) : [];
-        } catch {
-          return [];
-        }
-      }
-
-      function loadBranches(slug: string): BranchCardItem[] {
+      function readBranches(slug: string): BranchRecord[] {
         try {
           const raw = window.localStorage.getItem(`saas_branches_${slug}`);
           if (!raw) return [];
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? (parsed as BranchCardItem[]) : [];
+          return Array.isArray(parsed) ? (parsed as BranchRecord[]) : [];
         } catch {
           return [];
         }
       }
 
-      function loadSelectedBranchId(slug: string): string {
+      function readSelectedBranchId(slug: string): string {
         try {
           return window.localStorage.getItem(`saas_selected_branch_${slug}`) ?? '';
         } catch {
@@ -309,36 +370,57 @@ const { slug } = Astro.params;
         }
       }
 
-      function appendOrderForStore(slug: string, order: OrderRowItem) {
+      function readCatalogProducts(slug: string): StorefrontProduct[] {
         try {
-          const key = `saas_orders_${slug}`;
-          const raw = window.localStorage.getItem(key);
-          const current: OrderRowItem[] = raw ? (JSON.parse(raw) as OrderRowItem[]) : [];
-          const next = Array.isArray(current) ? [order, ...current] : [order];
-          window.localStorage.setItem(key, JSON.stringify(next));
+          const raw = window.localStorage.getItem(`saas_menu_products_${slug}`);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((item, idx) => ({
+                id: String(item.id ?? `prod-${idx}`),
+                name: String(item.name ?? 'Nombre'),
+                description: String(item.description ?? 'Descripcion'),
+                price: Number(item.price ?? 0),
+                photoDataUrl: String(item.photoDataUrl ?? ''),
+                category: String(item.category ?? 'Categoria'),
+                isPromo: Boolean(item.isPromo ?? idx < 4),
+              }));
+            }
+          }
         } catch {
           // Ignorar errores de almacenamiento local
         }
+
+        const promoSamples: StorefrontProduct[] = Array.from({ length: 4 }, (_, i) => ({
+          id: `promo-${i + 1}`,
+          name: 'Nombre',
+          description: 'Descripcion',
+          price: 0,
+          photoDataUrl: '',
+          category: 'Categoria',
+          isPromo: true,
+        }));
+
+        const menuSamples: StorefrontProduct[] = Array.from({ length: 8 }, (_, i) => ({
+          id: `menu-${i + 1}`,
+          name: 'Nombre',
+          description: 'Descripcion',
+          price: 0,
+          photoDataUrl: '',
+          category: 'Categoria',
+          isPromo: false,
+        }));
+
+        return [...promoSamples, ...menuSamples];
       }
 
-      const storeProfile = readStoreProfile(storeSlug);
-      const products: MenuProductCard[] = loadProducts(storeSlug);
-      const branches: BranchCardItem[] = loadBranches(storeSlug);
-      let selectedBranchId: string = loadSelectedBranchId(storeSlug);
+      const storeInfo = readStoreInfo(storeSlug);
+      const branches = readBranches(storeSlug);
+      let selectedBranchId = readSelectedBranchId(storeSlug);
+      const allProducts = readCatalogProducts(storeSlug);
 
-      const quantities: Record<string, number> = {};
-
-      document.title = `${storeProfile.name} · TuTienda.app`;
-      if (storeHeading) storeHeading.textContent = storeProfile.name;
-      if (storeBadge) {
-        const loc = [storeProfile.municipality, storeProfile.department]
-          .filter(Boolean)
-          .join(', ');
-        storeBadge.textContent = loc || 'El Salvador';
-      }
-      if (storeSubtitle) {
-        storeSubtitle.textContent = storeProfile.businessAddress || `/tienda/${storeSlug}`;
-      }
+      const resolvedStoreName = storeInfo.name?.trim() || formatSlugName(storeSlug) || 'Nombre del negocio';
+      document.title = `${resolvedStoreName} · TuTienda.app`;
 
       try {
         window.localStorage.setItem(ACTIVE_STORE_KEY, storeSlug);
@@ -346,326 +428,400 @@ const { slug } = Astro.params;
         // Ignorar errores de almacenamiento local
       }
 
-      function getActiveBranch(): BranchCardItem | undefined {
+      if (storeNameHeading) {
+        storeNameHeading.textContent = resolvedStoreName;
+      }
+
+      if (storeInfo.logoDataUrl && storeLogoImg && storeLogoFallback) {
+        storeLogoImg.src = storeInfo.logoDataUrl;
+        storeLogoImg.classList.remove('hidden');
+        storeLogoFallback.classList.add('hidden');
+      }
+
+      function getCurrentBranch(): BranchRecord | undefined {
         return branches.find((b) => b.id === selectedBranchId) ?? branches[0];
       }
 
-      function syncBranchHeaderLabel() {
-        const active = getActiveBranch();
-        if (selectedBranchWaLabel) {
-          selectedBranchWaLabel.textContent = active
-            ? `${active.name} · WhatsApp ${active.whatsapp}`
-            : 'Sin sucursales registradas aún';
+      function syncBranchUI() {
+        const current = getCurrentBranch();
+        if (storeBranchLabel) {
+          storeBranchLabel.textContent = current ? current.name : 'Sucursal';
+        }
+        if (branchSelector && branches.length > 1) {
+          branchSelector.classList.remove('hidden');
+          branchSelector.innerHTML = '';
+          branches.forEach((br) => {
+            const opt = document.createElement('option');
+            opt.value = br.id;
+            opt.textContent = br.name;
+            opt.selected = current?.id === br.id;
+            branchSelector.appendChild(opt);
+          });
+        }
+        if (cartBranchCaption) {
+          cartBranchCaption.textContent = current
+            ? `Sucursal: ${current.name} · WhatsApp ${current.whatsapp}`
+            : 'Sucursal principal';
         }
       }
 
-      function renderBranches() {
-        if (!clientBranchesGrid) return;
-        clientBranchesGrid.innerHTML = '';
+      branchSelector?.addEventListener('change', () => {
+        selectedBranchId = branchSelector.value;
+        saveSelectedBranchId(storeSlug, selectedBranchId);
+        syncBranchUI();
+      });
 
-        const activeBranch = getActiveBranch();
+      function renderCategoriesBar() {
+        if (!categoriesBar) return;
+        categoriesBar.innerHTML = '';
 
-        if (branches.length === 0) {
-          const empty = document.createElement('p');
-          empty.className =
-            'col-span-full rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500';
-          empty.textContent =
-            'Aún no hay sucursales creadas para este negocio en el panel de administración.';
-          clientBranchesGrid.appendChild(empty);
-          syncBranchHeaderLabel();
-          return;
-        }
+        CATEGORIES.forEach((cat) => {
+          const isSelected = activeCategory === cat;
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.setAttribute('role', 'tab');
+          pill.setAttribute('aria-selected', String(isSelected));
+          pill.className = isSelected
+            ? 'shrink-0 cursor-pointer rounded-full bg-slate-700 px-5 py-1.5 text-xs font-semibold text-white transition sm:px-6 sm:text-sm'
+            : 'shrink-0 cursor-pointer rounded-full bg-slate-200/90 px-5 py-1.5 text-xs font-medium text-slate-800 transition hover:bg-slate-300 sm:px-6 sm:text-sm';
+          pill.textContent = cat;
 
-        branches.forEach((branch) => {
-          const isSelected = activeBranch?.id === branch.id;
-
-          const card = document.createElement('article');
-          card.className = isSelected
-            ? 'flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-white'
-            : 'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
-
-          const imgWrap = document.createElement('div');
-          imgWrap.className = 'relative h-32 w-full shrink-0 overflow-hidden bg-slate-100';
-
-          const img = document.createElement('img');
-          img.src = branch.facadePhotoDataUrl;
-          img.alt = `Fachada de ${branch.name}`;
-          img.className = 'absolute inset-0 h-full w-full object-cover object-center';
-          imgWrap.appendChild(img);
-
-          const body = document.createElement('div');
-          body.className = 'flex flex-1 flex-col justify-between p-3.5';
-
-          const info = document.createElement('div');
-          const title = document.createElement('h3');
-          title.className = 'truncate text-sm font-bold text-slate-950';
-          title.textContent = branch.name;
-
-          const muni = document.createElement('p');
-          muni.className = 'mt-0.5 truncate text-xs font-semibold text-slate-700';
-          muni.textContent = branch.municipality;
-
-          const addr = document.createElement('p');
-          addr.className = 'mt-1 line-clamp-2 text-xs text-slate-600';
-          addr.textContent = branch.address;
-
-          info.appendChild(title);
-          info.appendChild(muni);
-          info.appendChild(addr);
-
-          const mapsRow = document.createElement('div');
-          mapsRow.className = 'mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold';
-
-          const mapsLink = document.createElement('a');
-          mapsLink.href = branch.mapsUrl;
-          mapsLink.target = '_blank';
-          mapsLink.rel = 'noopener noreferrer';
-          mapsLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
-          mapsLink.textContent = 'Maps';
-
-          const wazeLink = document.createElement('a');
-          wazeLink.href = branch.wazeUrl;
-          wazeLink.target = '_blank';
-          wazeLink.rel = 'noopener noreferrer';
-          wazeLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
-          wazeLink.textContent = 'Waze';
-
-          mapsRow.appendChild(mapsLink);
-          mapsRow.appendChild(wazeLink);
-
-          const selectBtn = document.createElement('button');
-          selectBtn.type = 'button';
-          selectBtn.className = isSelected
-            ? 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white'
-            : 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500';
-          selectBtn.textContent = isSelected ? 'Sucursal elegida' : 'Elegir sucursal';
-          selectBtn.addEventListener('click', () => {
-            selectedBranchId = branch.id;
-            saveSelectedBranchId(storeSlug, branch.id);
-            syncBranchHeaderLabel();
-            renderBranches();
+          pill.addEventListener('click', () => {
+            activeCategory = cat;
+            renderCategoriesBar();
+            renderCatalogSections();
           });
 
-          body.appendChild(info);
-          body.appendChild(mapsRow);
-          body.appendChild(selectBtn);
-
-          card.appendChild(imgWrap);
-          card.appendChild(body);
-          clientBranchesGrid.appendChild(card);
+          categoriesBar.appendChild(pill);
         });
-
-        syncBranchHeaderLabel();
       }
 
-      function computeTotal(): number {
-        return products.reduce((acc, p) => acc + p.price * (quantities[p.id] ?? 0), 0);
+      function changeQuantity(productId: string, delta: number) {
+        const next = Math.max(0, (cartQuantities[productId] ?? 0) + delta);
+        cartQuantities[productId] = next;
+        updateCartTotalDisplay();
+        renderCatalogSections();
+        if (cartModal && !cartModal.classList.contains('hidden')) {
+          renderCartModalItems();
+        }
       }
 
-      function renderSummary() {
-        if (!itemsListEl || !totalLabel) return;
-        itemsListEl.innerHTML = '';
-
-        const selectedItems = products.filter((p) => (quantities[p.id] ?? 0) > 0);
-        if (selectedItems.length === 0) {
-          const li = document.createElement('li');
-          li.textContent = 'Aún no has seleccionado productos.';
-          itemsListEl.appendChild(li);
-          totalLabel.textContent = '$0.00';
-          return;
-        }
-
-        selectedItems.forEach((p) => {
-          const qty = quantities[p.id] ?? 0;
-          const li = document.createElement('li');
-          li.textContent = `${qty}x ${p.name} — $${(p.price * qty).toFixed(2)}`;
-          itemsListEl.appendChild(li);
-        });
-
-        totalLabel.textContent = `$${computeTotal().toFixed(2)}`;
+      function computeCartTotal(): number {
+        return allProducts.reduce(
+          (sum, item) => sum + item.price * (cartQuantities[item.id] ?? 0),
+          0
+        );
       }
 
-      function renderProducts() {
-        if (!clientProductsGrid) return;
-        clientProductsGrid.innerHTML = '';
-
-        if (catalogCountLabel) {
-          catalogCountLabel.textContent =
-            products.length === 1 ? '1 producto' : `${products.length} productos`;
+      function updateCartTotalDisplay() {
+        const total = computeCartTotal();
+        if (cartButtonTotal) {
+          cartButtonTotal.textContent = total > 0 ? `$${total.toFixed(2)}` : '$';
         }
-
-        if (products.length === 0) {
-          const empty = document.createElement('p');
-          empty.className =
-            'col-span-full rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500';
-          empty.textContent = 'Este negocio aún no ha publicado productos en su menú.';
-          clientProductsGrid.appendChild(empty);
-          renderSummary();
-          return;
+        if (cartModalTotal) {
+          cartModalTotal.textContent = `$${total.toFixed(2)}`;
         }
+      }
 
-        products.forEach((product) => {
-          const qty = quantities[product.id] ?? 0;
+      function buildProductCard(product: StorefrontProduct): HTMLElement {
+        const qty = cartQuantities[product.id] ?? 0;
 
-          const card = document.createElement('article');
-          card.className =
-            'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white';
+        const article = document.createElement('article');
+        article.className = 'flex min-w-0 flex-col';
 
-          const media = document.createElement('div');
-          media.className = 'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-slate-100';
+        const frame = document.createElement('div');
+        frame.className =
+          'relative aspect-[4/5] w-full shrink-0 overflow-hidden rounded-3xl bg-slate-200/90';
 
+        if (product.photoDataUrl) {
           const img = document.createElement('img');
           img.src = product.photoDataUrl;
           img.alt = product.name;
           img.className = 'absolute inset-0 h-full w-full object-cover object-center';
-          media.appendChild(img);
+          frame.appendChild(img);
+        }
 
-          const body = document.createElement('div');
-          body.className = 'flex flex-1 flex-col justify-between p-4';
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'mt-2.5 truncate text-base font-extrabold leading-snug text-slate-950';
+        titleEl.textContent = product.name;
 
-          const top = document.createElement('div');
-          const title = document.createElement('h3');
-          title.className = 'text-sm font-bold text-slate-950';
-          title.textContent = product.name;
+        const descEl = document.createElement('p');
+        descEl.className = 'line-clamp-2 text-xs font-medium text-slate-600';
+        descEl.textContent = product.description;
 
-          const desc = document.createElement('p');
-          desc.className = 'mt-1 text-xs text-slate-600';
-          desc.textContent = product.description;
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'mt-1.5 flex items-center justify-between gap-2';
 
-          top.appendChild(title);
-          top.appendChild(desc);
+        const priceEl = document.createElement('span');
+        priceEl.className = 'text-base font-extrabold text-slate-950';
+        priceEl.textContent = product.price > 0 ? `$${product.price.toFixed(2)}` : 'Precio';
 
-          const footer = document.createElement('div');
-          footer.className = 'mt-4 flex items-center justify-between gap-2';
+        const qtyControls = document.createElement('div');
+        qtyControls.className = 'flex items-center gap-1.5';
 
-          const price = document.createElement('span');
-          price.className = 'text-sm font-extrabold text-slate-950';
-          price.textContent = `$${product.price.toFixed(2)}`;
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.setAttribute('aria-label', `Quitar unidad de ${product.name}`);
+        minusBtn.className =
+          'flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-400 bg-white text-xs font-bold text-slate-900 transition hover:border-slate-950';
+        minusBtn.textContent = '-';
+        minusBtn.addEventListener('click', () => changeQuantity(product.id, -1));
 
-          const qtyBox = document.createElement('div');
-          qtyBox.className = 'flex items-center gap-2';
+        const qtyBadge = document.createElement('span');
+        qtyBadge.className = 'min-w-5 text-center text-xs font-bold text-slate-950';
+        qtyBadge.textContent = String(qty);
 
-          const minusBtn = document.createElement('button');
-          minusBtn.type = 'button';
-          minusBtn.className =
-            'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 hover:border-slate-950';
-          minusBtn.textContent = '-';
-          minusBtn.addEventListener('click', () => {
-            quantities[product.id] = Math.max(0, (quantities[product.id] ?? 0) - 1);
-            renderProducts();
-            renderSummary();
-          });
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.setAttribute('aria-label', `Agregar unidad de ${product.name}`);
+        plusBtn.className =
+          'flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white transition hover:bg-slate-800';
+        plusBtn.textContent = '+';
+        plusBtn.addEventListener('click', () => changeQuantity(product.id, 1));
 
-          const qtyText = document.createElement('span');
-          qtyText.className = 'w-5 text-center text-xs font-bold text-slate-950';
-          qtyText.textContent = String(qty);
+        qtyControls.appendChild(minusBtn);
+        qtyControls.appendChild(qtyBadge);
+        qtyControls.appendChild(plusBtn);
 
-          const plusBtn = document.createElement('button');
-          plusBtn.type = 'button';
-          plusBtn.className =
-            'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white hover:bg-slate-800';
-          plusBtn.textContent = '+';
-          plusBtn.addEventListener('click', () => {
-            quantities[product.id] = (quantities[product.id] ?? 0) + 1;
-            renderProducts();
-            renderSummary();
-          });
+        bottomRow.appendChild(priceEl);
+        bottomRow.appendChild(qtyControls);
 
-          qtyBox.appendChild(minusBtn);
-          qtyBox.appendChild(qtyText);
-          qtyBox.appendChild(plusBtn);
+        article.appendChild(frame);
+        article.appendChild(titleEl);
+        article.appendChild(descEl);
+        article.appendChild(bottomRow);
 
-          footer.appendChild(price);
-          footer.appendChild(qtyBox);
-
-          body.appendChild(top);
-          body.appendChild(footer);
-
-          card.appendChild(media);
-          card.appendChild(body);
-          clientProductsGrid.appendChild(card);
-        });
-
-        renderSummary();
+        return article;
       }
 
-      renderBranches();
-      renderProducts();
+      function matchesFilters(item: StorefrontProduct): boolean {
+        const categoryOk =
+          activeCategory === 'Todas' ||
+          activeCategory === 'Categoria' ||
+          item.category.toLowerCase() === activeCategory.toLowerCase();
 
-      checkoutForm?.addEventListener('submit', (event) => {
+        const q = searchQuery.trim().toLowerCase();
+        const searchOk =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q);
+
+        return categoryOk && searchOk;
+      }
+
+      function renderCatalogSections() {
+        if (!promotionsGrid || !menuGrid) return;
+
+        const filtered = allProducts.filter(matchesFilters);
+        const promoItems = filtered.filter((p) => p.isPromo);
+        const menuItems = filtered.filter((p) => !p.isPromo);
+
+        promotionsGrid.innerHTML = '';
+        if (promoItems.length === 0) {
+          const msg = document.createElement('p');
+          msg.className = 'col-span-full text-xs text-slate-400';
+          msg.textContent = 'Sin promociones que coincidan.';
+          promotionsGrid.appendChild(msg);
+        } else {
+          promoItems.forEach((item) => promotionsGrid.appendChild(buildProductCard(item)));
+        }
+
+        menuGrid.innerHTML = '';
+        if (menuItems.length === 0) {
+          const msg = document.createElement('p');
+          msg.className = 'col-span-full text-xs text-slate-400';
+          msg.textContent = 'Sin productos en el menú que coincidan.';
+          menuGrid.appendChild(msg);
+        } else {
+          menuItems.forEach((item) => menuGrid.appendChild(buildProductCard(item)));
+        }
+      }
+
+      function renderCartModalItems() {
+        if (!cartItemsContainer) return;
+        cartItemsContainer.innerHTML = '';
+
+        const selected = allProducts.filter((p) => (cartQuantities[p.id] ?? 0) > 0);
+        if (selected.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'rounded-2xl bg-slate-50 px-4 py-6 text-center text-xs text-slate-500';
+          empty.textContent = 'Tu carrito está vacío. Usa + en los productos para agregar unidades.';
+          cartItemsContainer.appendChild(empty);
+          updateCartTotalDisplay();
+          return;
+        }
+
+        selected.forEach((item) => {
+          const qty = cartQuantities[item.id] ?? 0;
+
+          const row = document.createElement('div');
+          row.className =
+            'flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-3';
+
+          const left = document.createElement('div');
+          left.className = 'min-w-0';
+
+          const name = document.createElement('p');
+          name.className = 'truncate text-xs font-bold text-slate-950 sm:text-sm';
+          name.textContent = item.name;
+
+          const sub = document.createElement('p');
+          sub.className = 'text-xs text-slate-500';
+          sub.textContent = `$${(item.price * qty).toFixed(2)}`;
+
+          left.appendChild(name);
+          left.appendChild(sub);
+
+          const controls = document.createElement('div');
+          controls.className = 'flex shrink-0 items-center gap-2';
+
+          const minus = document.createElement('button');
+          minus.type = 'button';
+          minus.className =
+            'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-xs font-bold text-slate-900 hover:border-slate-950';
+          minus.textContent = '-';
+          minus.addEventListener('click', () => changeQuantity(item.id, -1));
+
+          const count = document.createElement('span');
+          count.className = 'w-5 text-center text-xs font-bold';
+          count.textContent = String(qty);
+
+          const plus = document.createElement('button');
+          plus.type = 'button';
+          plus.className =
+            'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white hover:bg-slate-800';
+          plus.textContent = '+';
+          plus.addEventListener('click', () => changeQuantity(item.id, 1));
+
+          controls.appendChild(minus);
+          controls.appendChild(count);
+          controls.appendChild(plus);
+
+          row.appendChild(left);
+          row.appendChild(controls);
+          cartItemsContainer.appendChild(row);
+        });
+
+        updateCartTotalDisplay();
+      }
+
+      function openCartModal() {
+        syncBranchUI();
+        renderCartModalItems();
+        if (cartErrorMsg) {
+          cartErrorMsg.textContent = '';
+          cartErrorMsg.classList.add('hidden');
+        }
+        cartModal?.classList.remove('hidden');
+        cartModal?.classList.add('flex');
+      }
+
+      function closeCartModal() {
+        cartModal?.classList.add('hidden');
+        cartModal?.classList.remove('flex');
+      }
+
+      openCartBtn?.addEventListener('click', openCartModal);
+      closeCartBtn?.addEventListener('click', closeCartModal);
+      cartModal?.addEventListener('click', (event) => {
+        if (event.target === cartModal) {
+          closeCartModal();
+        }
+      });
+
+      searchInput?.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        renderCatalogSections();
+      });
+
+      function saveOrderToAdmin(order: OrderRowItem) {
+        try {
+          const key = `saas_orders_${storeSlug}`;
+          const raw = window.localStorage.getItem(key);
+          const list: OrderRowItem[] = raw ? (JSON.parse(raw) as OrderRowItem[]) : [];
+          const next = Array.isArray(list) ? [order, ...list] : [order];
+          window.localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+      }
+
+      cartCheckoutForm?.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (errorEl) {
-          errorEl.textContent = '';
-          errorEl.classList.add('hidden');
-        }
-        if (confirmedEl) {
-          confirmedEl.textContent = '';
-          confirmedEl.classList.add('hidden');
+        if (cartErrorMsg) {
+          cartErrorMsg.textContent = '';
+          cartErrorMsg.classList.add('hidden');
         }
 
-        const activeBranch = getActiveBranch();
-        if (!activeBranch) {
-          if (errorEl) {
-            errorEl.textContent = 'No hay una sucursal con WhatsApp disponible para este pedido.';
-            errorEl.classList.remove('hidden');
+        const selected = allProducts.filter((p) => (cartQuantities[p.id] ?? 0) > 0);
+        const customerName = cartCustomerInput?.value.trim() ?? '';
+        const payment = cartPaymentSelect?.value ?? 'Transferencia';
+        const dispatch = cartDispatchSelect?.value ?? 'Envío';
+        const notes = cartNotesInput?.value.trim() ?? '';
+        const branch = getCurrentBranch();
+
+        if (selected.length === 0) {
+          if (cartErrorMsg) {
+            cartErrorMsg.textContent = 'Agrega al menos un producto al carrito.';
+            cartErrorMsg.classList.remove('hidden');
           }
           return;
         }
 
-        const customerName = customerNameInput?.value.trim() ?? '';
-        const dispatchType = dispatchSelect?.value ?? 'Envío';
-        const paymentMethod = paymentSelect?.value ?? 'Transferencia';
-        const notes = notesInput?.value.trim() ?? '';
-        const selectedItems = products.filter((p) => (quantities[p.id] ?? 0) > 0);
-
-        if (!customerName || selectedItems.length === 0) {
-          if (errorEl) {
-            errorEl.textContent = 'Escribe tu nombre y agrega al menos un producto al pedido.';
-            errorEl.classList.remove('hidden');
+        if (!customerName) {
+          if (cartErrorMsg) {
+            cartErrorMsg.textContent = 'Escribe tu nombre para enviar el pedido.';
+            cartErrorMsg.classList.remove('hidden');
           }
           return;
         }
 
-        const totalAmount = computeTotal();
-        const itemLines = selectedItems.map((p) => {
-          const q = quantities[p.id] ?? 0;
-          return `- ${q}x ${p.name} ($${(p.price * q).toFixed(2)})`;
+        if (!branch?.whatsapp) {
+          if (cartErrorMsg) {
+            cartErrorMsg.textContent = 'Esta sucursal aún no tiene un número de WhatsApp configurado.';
+            cartErrorMsg.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const total = computeCartTotal();
+        const lines = selected.map((item) => {
+          const qty = cartQuantities[item.id] ?? 0;
+          return `- ${qty}x ${item.name} ($${(item.price * qty).toFixed(2)})`;
         });
 
         const message = [
-          `Hola ${storeProfile.name} (${activeBranch.name}), quiero hacer un pedido:`,
-          ...itemLines,
-          `Total: $${totalAmount.toFixed(2)}`,
+          `Hola ${resolvedStoreName} (${branch.name}), quiero realizar este pedido:`,
+          ...lines,
+          `Total: $${total.toFixed(2)}`,
           `Cliente: ${customerName}`,
-          `Pago: ${paymentMethod}`,
-          `Despacho: ${dispatchType}`,
-          notes ? `Nota / dirección: ${notes}` : '',
+          `Pago: ${payment}`,
+          `Despacho: ${dispatch}`,
+          notes ? `Referencia: ${notes}` : '',
         ]
           .filter(Boolean)
           .join('\n');
 
-        const recordedOrder: OrderRowItem = {
+        saveOrderToAdmin({
           id: `wa-${Date.now()}`,
-          branchWhatsapp: normalizePhone(activeBranch.whatsapp),
+          branchWhatsapp: normalizePhone(branch.whatsapp),
           source: 'whatsapp',
           customer: customerName,
           status: 'Pendiente',
-          payment: paymentMethod,
-          total: `$${totalAmount.toFixed(2)}`,
-          dispatch: dispatchType,
-        };
+          payment,
+          total: `$${total.toFixed(2)}`,
+          dispatch,
+        });
 
-        appendOrderForStore(storeSlug, recordedOrder);
-
-        const waDigits = normalizePhone(activeBranch.whatsapp);
-        const waUrl = `https://wa.me/${encodeURIComponent(waDigits)}?text=${encodeURIComponent(message)}`;
+        const digits = normalizePhone(branch.whatsapp);
+        const waUrl = `https://wa.me/${encodeURIComponent(digits)}?text=${encodeURIComponent(message)}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');
-
-        if (confirmedEl) {
-          confirmedEl.textContent = `Pedido preparado para el WhatsApp de ${activeBranch.name} (${activeBranch.whatsapp}).`;
-          confirmedEl.classList.remove('hidden');
-        }
       });
+
+      syncBranchUI();
+      renderCategoriesBar();
+      renderCatalogSections();
+      updateCartTotalDisplay();
     </script>
   </body>
 </html>
