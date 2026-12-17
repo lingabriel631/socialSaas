@@ -116,7 +116,7 @@ const NAV_PILLS: NavPill[] = [
             </span>
             <span class="mt-3 text-base font-bold text-slate-950">Crear producto</span>
             <span class="mt-1 text-xs text-slate-500">
-              Agregar foto, nombre, descripción y precio
+              Agregar foto, nombre, categoría, descripción y precio
             </span>
           </button>
 
@@ -126,7 +126,7 @@ const NAV_PILLS: NavPill[] = [
       </div>
     </div>
 
-    <!-- Modal 2: Especificaciones para crear producto -->
+    <!-- Modal 2: Especificaciones para crear / editar producto -->
     <div
       id="create-product-modal"
       role="dialog"
@@ -143,7 +143,7 @@ const NAV_PILLS: NavPill[] = [
           <button
             id="close-create-product-btn"
             type="button"
-            aria-label="Cerrar formulario de crear producto"
+            aria-label="Cerrar formulario de producto"
             class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-slate-950"
           >
             Volver
@@ -160,7 +160,6 @@ const NAV_PILLS: NavPill[] = [
               name="photo"
               type="file"
               accept="image/*"
-              required
               class="mt-1.5 block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 p-2.5 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
             />
             <div id="prod-photo-preview-wrap" class="mt-3 hidden items-center gap-3">
@@ -187,6 +186,27 @@ const NAV_PILLS: NavPill[] = [
               placeholder="Ej. Camisa de lino azul"
               class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
+          </div>
+
+          <div>
+            <label for="prod-category-input" class="block text-xs font-bold text-slate-800">
+              Categoría *
+            </label>
+            <input
+              id="prod-category-input"
+              name="category"
+              type="text"
+              list="prod-category-suggestions"
+              required
+              placeholder="Ej. Bebidas, Combos, Postres o Promociones"
+              class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+            <datalist id="prod-category-suggestions">
+              <option value="Promociones"></option>
+              <option value="Bebidas"></option>
+              <option value="Combos"></option>
+              <option value="Postres"></option>
+            </datalist>
           </div>
 
           <div>
@@ -452,9 +472,11 @@ const NAV_PILLS: NavPill[] = [
       interface MenuProductCard {
         id: string;
         name: string;
+        category: string;
         description: string;
         price: number;
         photoDataUrl: string;
+        isPromo?: boolean;
       }
 
       interface BranchCardItem {
@@ -485,8 +507,12 @@ const NAV_PILLS: NavPill[] = [
       const createdProductsGrid = document.getElementById('created-products-grid');
 
       const createProductModal = document.getElementById('create-product-modal');
+      const createProductTitleEl = document.getElementById('create-product-title');
       const closeCreateProductBtn = document.getElementById('close-create-product-btn');
       const createProductForm = document.getElementById('create-product-form') as HTMLFormElement | null;
+      const createProductSubmitBtn = createProductForm?.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+      );
       const createProductError = document.getElementById('create-product-error');
 
       const photoInput = document.getElementById('prod-photo-input') as HTMLInputElement | null;
@@ -495,6 +521,7 @@ const NAV_PILLS: NavPill[] = [
       const photoFileNameEl = document.getElementById('prod-photo-file-name');
 
       const nameInput = document.getElementById('prod-name-input') as HTMLInputElement | null;
+      const categoryInput = document.getElementById('prod-category-input') as HTMLInputElement | null;
       const descriptionInput = document.getElementById(
         'prod-description-input'
       ) as HTMLTextAreaElement | null;
@@ -531,6 +558,8 @@ const NAV_PILLS: NavPill[] = [
       ) as HTMLImageElement | null;
       const branchFacadeFileNameEl = document.getElementById('branch-facade-file-name');
 
+      let editingProductId: string | null = null;
+
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
       }
@@ -558,19 +587,11 @@ const NAV_PILLS: NavPill[] = [
 
       const activeSlug = getActiveSlug();
       if (viewStoreLink) {
-        viewStoreLink.href = `/tienda/${encodeURIComponent(activeSlug)}`;
-      }
-
-      function branchesStorageKey(slug: string): string {
-        return `saas_branches_${slug}`;
+        viewStoreLink.href = `/tienda/${encodeURIComponent(activeSlug)}`; }  function branchesStorageKey(slug: string): string { return `saas_branches_${slug}`;
       }
 
       function selectedBranchStorageKey(slug: string): string {
-        return `saas_selected_branch_${slug}`;
-      }
-
-      function ordersStorageKey(slug: string): string {
-        return `saas_orders_${slug}`;
+        return `saas_selected_branch_${slug}`; }  function ordersStorageKey(slug: string): string { return `saas_orders_${slug}`;
       }
 
       function loadBranches(slug: string): BranchCardItem[] {
@@ -646,7 +667,7 @@ const NAV_PILLS: NavPill[] = [
           empty.className =
             'rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400 sm:text-sm';
           empty.textContent = activeBranch
-            ? `No hay pedidos ordenados desde el WhatsApp (${activeBranch.whatsapp}) de ${activeBranch.name}.`
+            ? `No hay pedidos ordenados desde el WhatsApp (${activeBranch.whatsapp}) de${activeBranch.name}.`
             : 'Selecciona o crea una sucursal para ver los pedidos de su WhatsApp.';
           rowsContainer.appendChild(empty);
           return;
@@ -694,199 +715,17 @@ const NAV_PILLS: NavPill[] = [
       }
 
       function menuProductsStorageKey(slug: string): string {
-        return `saas_menu_products_${slug}`;
-      }
-
-      function loadMenuProducts(slug: string): MenuProductCard[] {
-        try {
-          const raw = window.localStorage.getItem(menuProductsStorageKey(slug));
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? (parsed as MenuProductCard[]) : [];
-        } catch {
-          return [];
-        }
-      }
-
-      function saveMenuProducts(slug: string, items: MenuProductCard[]) {
-        try {
-          window.localStorage.setItem(menuProductsStorageKey(slug), JSON.stringify(items));
-        } catch {
-          // Ignorar errores de cuota de almacenamiento local
-        }
-      }
-
-      let menuProducts: MenuProductCard[] = loadMenuProducts(activeSlug);
-
-      function renderCreatedProductCards() {
-        if (!createdProductsGrid) return;
-        createdProductsGrid.innerHTML = '';
-
-        menuProducts.forEach((product) => {
-          const card = document.createElement('article');
-          card.className =
-            'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs';
-
-          const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-slate-100';
-
-          const img = document.createElement('img');
-          img.src = product.photoDataUrl;
-          img.alt = product.name;
-          img.className = 'absolute inset-0 h-full w-full object-cover object-center';
-          mediaBox.appendChild(img);
-
-          const body = document.createElement('div');
-          body.className = 'flex flex-1 flex-col justify-between p-3.5';
-
-          const top = document.createElement('div');
-          const title = document.createElement('h3');
-          title.className = 'truncate text-sm font-bold text-slate-950';
-          title.textContent = product.name;
-
-          const desc = document.createElement('p');
-          desc.className = 'mt-1 line-clamp-2 text-xs text-slate-600';
-          desc.textContent = product.description;
-
-          top.appendChild(title);
-          top.appendChild(desc);
-
-          const priceEl = document.createElement('p');
-          priceEl.className = 'mt-3 text-sm font-extrabold text-slate-950';
-          priceEl.textContent = `$${product.price.toFixed(2)}`;
-
-          body.appendChild(top);
-          body.appendChild(priceEl);
-
-          card.appendChild(mediaBox);
-          card.appendChild(body);
-          createdProductsGrid.appendChild(card);
-        });
-      }
-
-      renderCreatedProductCards();
-
-      function openMenuModal() {
-        renderCreatedProductCards();
-        menuModal?.classList.remove('hidden');
-        menuModal?.classList.add('flex');
-      }
-
-      function closeMenuModal() {
-        menuModal?.classList.add('hidden');
-        menuModal?.classList.remove('flex');
-      }
-
-      function resetCreateProductForm() {
-        createProductForm?.reset();
-        if (createProductError) {
-          createProductError.textContent = '';
-          createProductError.classList.add('hidden');
-        }
-        if (photoPreviewWrap) {
-          photoPreviewWrap.classList.add('hidden');
-          photoPreviewWrap.classList.remove('flex');
-        }
-        if (photoPreviewImg) {
-          photoPreviewImg.src = '';
-        }
-        if (photoFileNameEl) {
-          photoFileNameEl.textContent = '';
-        }
-      }
-
-      function openCreateProductModal() {
-        resetCreateProductForm();
-        createProductModal?.classList.remove('hidden');
-        createProductModal?.classList.add('flex');
-      }
-
-      function closeCreateProductModal() {
-        createProductModal?.classList.add('hidden');
-        createProductModal?.classList.remove('flex');
-      }
-
-      menuNavBtn?.addEventListener('click', (event) => {
-        event.preventDefault();
-        openMenuModal();
-      });
-
-      closeMenuModalBtn?.addEventListener('click', closeMenuModal);
-      openCreateProductCard?.addEventListener('click', openCreateProductModal);
-      closeCreateProductBtn?.addEventListener('click', closeCreateProductModal);
-
-      menuModal?.addEventListener('click', (event) => {
-        if (event.target === menuModal) {
-          closeMenuModal();
-        }
-      });
-
-      createProductModal?.addEventListener('click', (event) => {
-        if (event.target === createProductModal) {
-          closeCreateProductModal();
-        }
-      });
-
-      photoInput?.addEventListener('change', () => {
-        const file = photoInput.files?.[0];
-        if (!file || !photoPreviewWrap || !photoPreviewImg || !photoFileNameEl) return;
-
-        const objectUrl = URL.createObjectURL(file);
-        photoPreviewImg.src = objectUrl;
-        photoFileNameEl.textContent = file.name;
-        photoPreviewWrap.classList.remove('hidden');
-        photoPreviewWrap.classList.add('flex');
-      });
-
-      function readFileAsDataUrl(file: File): Promise<string> {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-          reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function showCreateError(message: string) {
-        if (!createProductError) return;
-        createProductError.textContent = message;
-        createProductError.classList.remove('hidden');
-      }
-
-      createProductForm?.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (createProductError) {
-          createProductError.textContent = '';
-          createProductError.classList.add('hidden');
+        return `saas_menu_products_${slug}`; }  function loadMenuProducts(slug: string): MenuProductCard[] { try { const raw = window.localStorage.getItem(menuProductsStorageKey(slug)); if (!raw) return []; const parsed = JSON.parse(raw); return Array.isArray(parsed) ? (parsed as MenuProductCard[]) : []; } catch { return []; } }  function saveMenuProducts(slug: string, items: MenuProductCard[]) { try { window.localStorage.setItem(menuProductsStorageKey(slug), JSON.stringify(items)); } catch { // Ignorar errores de cuota de almacenamiento local } }  let menuProducts: MenuProductCard[] = loadMenuProducts(activeSlug);  function renderCreatedProductCards() { if (!createdProductsGrid) return; createdProductsGrid.innerHTML = '';  menuProducts.forEach((product) => { const card = document.createElement('article'); card.className = 'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs';  const mediaBox = document.createElement('div'); mediaBox.className = 'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-slate-100';  const img = document.createElement('img'); img.src = product.photoDataUrl; img.alt = product.name; img.className = 'absolute inset-0 h-full w-full object-cover object-center'; mediaBox.appendChild(img);  const body = document.createElement('div'); body.className = 'flex flex-1 flex-col justify-between p-3.5';  const top = document.createElement('div');  const catBadge = document.createElement('span'); catBadge.className = 'inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700'; catBadge.textContent = product.category \vert{}\vert{} 'General';  const title = document.createElement('h3'); title.className = 'mt-1.5 truncate text-sm font-bold text-slate-950'; title.textContent = product.name;  const desc = document.createElement('p'); desc.className = 'mt-1 line-clamp-2 text-xs text-slate-600'; desc.textContent = product.description;  top.appendChild(catBadge); top.appendChild(title); top.appendChild(desc);  const footer = document.createElement('div'); footer.className = 'mt-3 flex flex-col gap-2';  const priceEl = document.createElement('p'); priceEl.className = 'text-sm font-extrabold text-slate-950'; priceEl.textContent = `$${product.price.toFixed(2)}`;  const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'flex h-8 w-full cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 transition hover:border-slate-950 hover:text-slate-950'; editBtn.textContent = 'Editar'; editBtn.addEventListener('click', () => openEditProductModal(product));  footer.appendChild(priceEl); footer.appendChild(editBtn);  body.appendChild(top); body.appendChild(footer);  card.appendChild(mediaBox); card.appendChild(body); createdProductsGrid.appendChild(card); }); }  renderCreatedProductCards();  function openMenuModal() { renderCreatedProductCards(); menuModal?.classList.remove('hidden'); menuModal?.classList.add('flex'); }  function closeMenuModal() { menuModal?.classList.add('hidden'); menuModal?.classList.remove('flex'); }  function resetCreateProductForm() { editingProductId = null; if (createProductTitleEl) createProductTitleEl.textContent = 'Crear producto'; if (createProductSubmitBtn) createProductSubmitBtn.textContent = 'Guardar producto';  createProductForm?.reset(); if (createProductError) { createProductError.textContent = ''; createProductError.classList.add('hidden'); } if (photoPreviewWrap) { photoPreviewWrap.classList.add('hidden'); photoPreviewWrap.classList.remove('flex'); } if (photoPreviewImg) { photoPreviewImg.src = ''; } if (photoFileNameEl) { photoFileNameEl.textContent = ''; } }  function openCreateProductModal() { resetCreateProductForm(); createProductModal?.classList.remove('hidden'); createProductModal?.classList.add('flex'); }  function openEditProductModal(product: MenuProductCard) { resetCreateProductForm(); editingProductId = product.id;  if (createProductTitleEl) createProductTitleEl.textContent = 'Editar producto'; if (createProductSubmitBtn) createProductSubmitBtn.textContent = 'Guardar cambios';  if (nameInput) nameInput.value = product.name; if (categoryInput) categoryInput.value = product.category \vert{}\vert{} 'General'; if (descriptionInput) descriptionInput.value = product.description; if (priceInput) priceInput.value = String(product.price);  if (product.photoDataUrl && photoPreviewWrap && photoPreviewImg && photoFileNameEl) { photoPreviewImg.src = product.photoDataUrl; photoFileNameEl.textContent = 'Foto actual guardada'; photoPreviewWrap.classList.remove('hidden'); photoPreviewWrap.classList.add('flex'); }  createProductModal?.classList.remove('hidden'); createProductModal?.classList.add('flex'); }  function closeCreateProductModal() { createProductModal?.classList.add('hidden'); createProductModal?.classList.remove('flex'); }  menuNavBtn?.addEventListener('click', (event) => { event.preventDefault(); openMenuModal(); });  closeMenuModalBtn?.addEventListener('click', closeMenuModal); openCreateProductCard?.addEventListener('click', openCreateProductModal); closeCreateProductBtn?.addEventListener('click', closeCreateProductModal);  menuModal?.addEventListener('click', (event) => { if (event.target === menuModal) { closeMenuModal(); } });  createProductModal?.addEventListener('click', (event) => { if (event.target === createProductModal) { closeCreateProductModal(); } });  photoInput?.addEventListener('change', () => { const file = photoInput.files?.[0]; if (!file \vert{}\vert{} !photoPreviewWrap \vert{}\vert{} !photoPreviewImg \vert{}\vert{} !photoFileNameEl) return;  const objectUrl = URL.createObjectURL(file); photoPreviewImg.src = objectUrl; photoFileNameEl.textContent = file.name; photoPreviewWrap.classList.remove('hidden'); photoPreviewWrap.classList.add('flex'); });  function readFileAsDataUrl(file: File): Promise<string> { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : ''); reader.onerror = () => reject(new Error('No se pudo leer la imagen')); reader.readAsDataURL(file); }); }  function showCreateError(message: string) { if (!createProductError) return; createProductError.textContent = message; createProductError.classList.remove('hidden'); }  createProductForm?.addEventListener('submit', async (event) => { event.preventDefault(); if (createProductError) { createProductError.textContent = ''; createProductError.classList.add('hidden'); }  const existingProduct = editingProductId ? menuProducts.find((item) => item.id === editingProductId) : undefined;  const photoFile = photoInput?.files?.[0]; const name = nameInput?.value.trim() ?? ''; const category = categoryInput?.value.trim() ?? ''; const description = descriptionInput?.value.trim() ?? ''; const price = Number(priceInput?.value ?? '');  if ( (!photoFile && !existingProduct?.photoDataUrl) \vert{}\vert{} !name \vert{}\vert{} !category \vert{}\vert{} !description \vert{}\vert{} Number.isNaN(price) \vert{}\vert{} price <= 0 ) { showCreateError( 'Completa la foto, nombre, categoría, descripción y un precio mayor a $0.00.' ); return; }  let photoDataUrl = existingProduct?.photoDataUrl ?? ''; if (photoFile) { try { photoDataUrl = await readFileAsDataUrl(photoFile); } catch { showCreateError('No se pudo procesar la foto seleccionada. Intenta con otra imagen.'); return; } }  const isPromo = category.toLowerCase() === 'promociones';  if (existingProduct) { menuProducts = menuProducts.map((item) => item.id === existingProduct.id ? { ...item, name, category, description, price, photoDataUrl, isPromo, } : item ); } else { const newProduct: MenuProductCard = { id: `menu-prod-${Date.now()}`,
+            name,
+            category,
+            description,
+            price,
+            photoDataUrl,
+            isPromo,
+          };
+          menuProducts = [newProduct, ...menuProducts];
         }
 
-        const photoFile = photoInput?.files?.[0];
-        const name = nameInput?.value.trim() ?? '';
-        const description = descriptionInput?.value.trim() ?? '';
-        const price = Number(priceInput?.value ?? '');
-
-        if (!photoFile || !name || !description || Number.isNaN(price) || price <= 0) {
-          showCreateError('Completa la foto, nombre, descripción y un precio mayor a $0.00.');
-          return;
-        }
-
-        let photoDataUrl = '';
-        try {
-          photoDataUrl = await readFileAsDataUrl(photoFile);
-        } catch {
-          showCreateError('No se pudo procesar la foto seleccionada. Intenta con otra imagen.');
-          return;
-        }
-
-        const newProduct: MenuProductCard = {
-          id: `menu-prod-${Date.now()}`,
-          name,
-          description,
-          price,
-          photoDataUrl,
-        };
-
-        menuProducts = [newProduct, ...menuProducts];
         saveMenuProducts(activeSlug, menuProducts);
         renderCreatedProductCards();
         closeCreateProductModal();
@@ -934,174 +773,7 @@ const NAV_PILLS: NavPill[] = [
 
           const wa = document.createElement('p');
           wa.className = 'mt-1.5 truncate font-mono text-[11px] text-slate-500';
-          wa.textContent = `WhatsApp: ${branch.whatsapp}`;
-
-          info.appendChild(title);
-          info.appendChild(muni);
-          info.appendChild(addr);
-          info.appendChild(wa);
-
-          const linksRow = document.createElement('div');
-          linksRow.className = 'mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold';
-
-          const mapsLink = document.createElement('a');
-          mapsLink.href = branch.mapsUrl;
-          mapsLink.target = '_blank';
-          mapsLink.rel = 'noopener noreferrer';
-          mapsLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
-          mapsLink.textContent = 'Maps';
-
-          const wazeLink = document.createElement('a');
-          wazeLink.href = branch.wazeUrl;
-          wazeLink.target = '_blank';
-          wazeLink.rel = 'noopener noreferrer';
-          wazeLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200';
-          wazeLink.textContent = 'Waze';
-
-          linksRow.appendChild(mapsLink);
-          linksRow.appendChild(wazeLink);
-
-          const chooseBtn = document.createElement('button');
-          chooseBtn.type = 'button';
-          chooseBtn.className = isSelected
-            ? 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white'
-            : 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500';
-          chooseBtn.textContent = isSelected ? 'Sucursal seleccionada' : 'Seleccionar sucursal';
-          chooseBtn.addEventListener('click', () => selectBranch(branch.id));
-
-          body.appendChild(info);
-          body.appendChild(linksRow);
-          body.appendChild(chooseBtn);
-
-          card.appendChild(mediaBox);
-          card.appendChild(body);
-          createdBranchesGrid.appendChild(card);
-        });
-      }
-
-      syncActiveBranchBadge();
-      renderCreatedBranchCards();
-
-      function openBranchesModal() {
-        renderCreatedBranchCards();
-        branchesModal?.classList.remove('hidden');
-        branchesModal?.classList.add('flex');
-      }
-
-      function closeBranchesModal() {
-        branchesModal?.classList.add('hidden');
-        branchesModal?.classList.remove('flex');
-      }
-
-      function resetCreateBranchForm() {
-        createBranchForm?.reset();
-        if (createBranchError) {
-          createBranchError.textContent = '';
-          createBranchError.classList.add('hidden');
-        }
-        if (branchFacadePreviewWrap) {
-          branchFacadePreviewWrap.classList.add('hidden');
-          branchFacadePreviewWrap.classList.remove('flex');
-        }
-        if (branchFacadePreviewImg) {
-          branchFacadePreviewImg.src = '';
-        }
-        if (branchFacadeFileNameEl) {
-          branchFacadeFileNameEl.textContent = '';
-        }
-      }
-
-      function openCreateBranchModal() {
-        resetCreateBranchForm();
-        createBranchModal?.classList.remove('hidden');
-        createBranchModal?.classList.add('flex');
-      }
-
-      function closeCreateBranchModal() {
-        createBranchModal?.classList.add('hidden');
-        createBranchModal?.classList.remove('flex');
-      }
-
-      branchesNavBtn?.addEventListener('click', (event) => {
-        event.preventDefault();
-        openBranchesModal();
-      });
-
-      closeBranchesModalBtn?.addEventListener('click', closeBranchesModal);
-      openCreateBranchCard?.addEventListener('click', openCreateBranchModal);
-      closeCreateBranchBtn?.addEventListener('click', closeCreateBranchModal);
-
-      branchesModal?.addEventListener('click', (event) => {
-        if (event.target === branchesModal) {
-          closeBranchesModal();
-        }
-      });
-
-      createBranchModal?.addEventListener('click', (event) => {
-        if (event.target === createBranchModal) {
-          closeCreateBranchModal();
-        }
-      });
-
-      branchFacadeInput?.addEventListener('change', () => {
-        const file = branchFacadeInput.files?.[0];
-        if (!file || !branchFacadePreviewWrap || !branchFacadePreviewImg || !branchFacadeFileNameEl) {
-          return;
-        }
-
-        const objectUrl = URL.createObjectURL(file);
-        branchFacadePreviewImg.src = objectUrl;
-        branchFacadeFileNameEl.textContent = file.name;
-        branchFacadePreviewWrap.classList.remove('hidden');
-        branchFacadePreviewWrap.classList.add('flex');
-      });
-
-      function showBranchError(message: string) {
-        if (!createBranchError) return;
-        createBranchError.textContent = message;
-        createBranchError.classList.remove('hidden');
-      }
-
-      createBranchForm?.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (createBranchError) {
-          createBranchError.textContent = '';
-          createBranchError.classList.add('hidden');
-        }
-
-        const whatsapp = branchWhatsappInput?.value.trim() ?? '';
-        const name = branchNameInput?.value.trim() ?? '';
-        const municipality = branchMunicipalityInput?.value.trim() ?? '';
-        const address = branchAddressInput?.value.trim() ?? '';
-        const mapsUrl = branchMapsInput?.value.trim() ?? '';
-        const wazeUrl = branchWazeInput?.value.trim() ?? '';
-        const facadeFile = branchFacadeInput?.files?.[0];
-
-        if (
-          !whatsapp ||
-          !name ||
-          !municipality ||
-          !address ||
-          !mapsUrl ||
-          !wazeUrl ||
-          !facadeFile
-        ) {
-          showBranchError(
-            'Completa WhatsApp, nombre de la sucursal, municipio, dirección, Maps, Waze y foto de fachada.'
-          );
-          return;
-        }
-
-        let facadePhotoDataUrl = '';
-        try {
-          facadePhotoDataUrl = await readFileAsDataUrl(facadeFile);
-        } catch {
-          showBranchError('No se pudo procesar la foto de fachada. Intenta con otra imagen.');
-          return;
-        }
-
-        const newBranch: BranchCardItem = {
-          id: `branch-${Date.now()}`,
+          wa.textContent = `WhatsApp: ${branch.whatsapp}`;  info.appendChild(title); info.appendChild(muni); info.appendChild(addr); info.appendChild(wa);  const linksRow = document.createElement('div'); linksRow.className = 'mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold';  const mapsLink = document.createElement('a'); mapsLink.href = branch.mapsUrl; mapsLink.target = '_blank'; mapsLink.rel = 'noopener noreferrer'; mapsLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200'; mapsLink.textContent = 'Maps';  const wazeLink = document.createElement('a'); wazeLink.href = branch.wazeUrl; wazeLink.target = '_blank'; wazeLink.rel = 'noopener noreferrer'; wazeLink.className = 'rounded-lg bg-slate-100 px-2 py-1 text-slate-800 hover:bg-slate-200'; wazeLink.textContent = 'Waze';  linksRow.appendChild(mapsLink); linksRow.appendChild(wazeLink);  const chooseBtn = document.createElement('button'); chooseBtn.type = 'button'; chooseBtn.className = isSelected ? 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white' : 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500'; chooseBtn.textContent = isSelected ? 'Sucursal seleccionada' : 'Seleccionar sucursal'; chooseBtn.addEventListener('click', () => selectBranch(branch.id));  body.appendChild(info); body.appendChild(linksRow); body.appendChild(chooseBtn);  card.appendChild(mediaBox); card.appendChild(body); createdBranchesGrid.appendChild(card); }); }  syncActiveBranchBadge(); renderCreatedBranchCards();  function openBranchesModal() { renderCreatedBranchCards(); branchesModal?.classList.remove('hidden'); branchesModal?.classList.add('flex'); }  function closeBranchesModal() { branchesModal?.classList.add('hidden'); branchesModal?.classList.remove('flex'); }  function resetCreateBranchForm() { createBranchForm?.reset(); if (createBranchError) { createBranchError.textContent = ''; createBranchError.classList.add('hidden'); } if (branchFacadePreviewWrap) { branchFacadePreviewWrap.classList.add('hidden'); branchFacadePreviewWrap.classList.remove('flex'); } if (branchFacadePreviewImg) { branchFacadePreviewImg.src = ''; } if (branchFacadeFileNameEl) { branchFacadeFileNameEl.textContent = ''; } }  function openCreateBranchModal() { resetCreateBranchForm(); createBranchModal?.classList.remove('hidden'); createBranchModal?.classList.add('flex'); }  function closeCreateBranchModal() { createBranchModal?.classList.add('hidden'); createBranchModal?.classList.remove('flex'); }  branchesNavBtn?.addEventListener('click', (event) => { event.preventDefault(); openBranchesModal(); });  closeBranchesModalBtn?.addEventListener('click', closeBranchesModal); openCreateBranchCard?.addEventListener('click', openCreateBranchModal); closeCreateBranchBtn?.addEventListener('click', closeCreateBranchModal);  branchesModal?.addEventListener('click', (event) => { if (event.target === branchesModal) { closeBranchesModal(); } });  createBranchModal?.addEventListener('click', (event) => { if (event.target === createBranchModal) { closeCreateBranchModal(); } });  branchFacadeInput?.addEventListener('change', () => { const file = branchFacadeInput.files?.[0]; if (!file \vert{}\vert{} !branchFacadePreviewWrap \vert{}\vert{} !branchFacadePreviewImg \vert{}\vert{} !branchFacadeFileNameEl) { return; }  const objectUrl = URL.createObjectURL(file); branchFacadePreviewImg.src = objectUrl; branchFacadeFileNameEl.textContent = file.name; branchFacadePreviewWrap.classList.remove('hidden'); branchFacadePreviewWrap.classList.add('flex'); });  function showBranchError(message: string) { if (!createBranchError) return; createBranchError.textContent = message; createBranchError.classList.remove('hidden'); }  createBranchForm?.addEventListener('submit', async (event) => { event.preventDefault(); if (createBranchError) { createBranchError.textContent = ''; createBranchError.classList.add('hidden'); }  const whatsapp = branchWhatsappInput?.value.trim() ?? ''; const name = branchNameInput?.value.trim() ?? ''; const municipality = branchMunicipalityInput?.value.trim() ?? ''; const address = branchAddressInput?.value.trim() ?? ''; const mapsUrl = branchMapsInput?.value.trim() ?? ''; const wazeUrl = branchWazeInput?.value.trim() ?? ''; const facadeFile = branchFacadeInput?.files?.[0];  if ( !whatsapp \vert{}\vert{} !name \vert{}\vert{} !municipality \vert{}\vert{} !address \vert{}\vert{} !mapsUrl \vert{}\vert{} !wazeUrl \vert{}\vert{} !facadeFile ) { showBranchError( 'Completa WhatsApp, nombre de la sucursal, municipio, dirección, Maps, Waze y foto de fachada.' ); return; }  let facadePhotoDataUrl = ''; try { facadePhotoDataUrl = await readFileAsDataUrl(facadeFile); } catch { showBranchError('No se pudo procesar la foto de fachada. Intenta con otra imagen.'); return; }  const newBranch: BranchCardItem = { id: `branch-${Date.now()}`,
           whatsapp,
           name,
           municipality,

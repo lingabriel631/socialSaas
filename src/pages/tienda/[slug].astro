@@ -309,8 +309,6 @@ const { slug } = Astro.params;
       const cartNotesInput = document.getElementById('cart-notes') as HTMLInputElement | null;
       const cartErrorMsg = document.getElementById('cart-error-msg');
 
-      const CATEGORIES = ['Todas', 'Categoria', 'Bebidas', 'Combos', 'Postres'];
-
       let activeCategory = 'Todas';
       let searchQuery = '';
       const cartQuantities: Record<string, number> = {};
@@ -376,50 +374,47 @@ const { slug } = Astro.params;
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              return parsed.map((item, idx) => ({
-                id: String(item.id ?? `prod-${idx}`),
-                name: String(item.name ?? 'Nombre'),
-                description: String(item.description ?? 'Descripcion'),
-                price: Number(item.price ?? 0),
-                photoDataUrl: String(item.photoDataUrl ?? ''),
-                category: String(item.category ?? 'Categoria'),
-                isPromo: Boolean(item.isPromo ?? idx < 4),
-              }));
+              return parsed.map((item, idx) => {
+                const category = String(item.category ?? 'General').trim() || 'General';
+                return {
+                  id: String(item.id ?? `prod-${idx}`),
+                  name: String(item.name ?? 'Nombre'),
+                  description: String(item.description ?? 'Descripcion'),
+                  price: Number(item.price ?? 0),
+                  photoDataUrl: String(item.photoDataUrl ?? ''),
+                  category,
+                  isPromo:
+                    typeof item.isPromo === 'boolean'
+                      ? item.isPromo
+                      : category.toLowerCase() === 'promociones',
+                };
+              });
             }
           }
         } catch {
           // Ignorar errores de almacenamiento local
         }
 
-        const promoSamples: StorefrontProduct[] = Array.from({ length: 4 }, (_, i) => ({
-          id: `promo-${i + 1}`,
-          name: 'Nombre',
-          description: 'Descripcion',
-          price: 0,
-          photoDataUrl: '',
-          category: 'Categoria',
-          isPromo: true,
-        }));
+        return [];
+      }
 
-        const menuSamples: StorefrontProduct[] = Array.from({ length: 8 }, (_, i) => ({
-          id: `menu-${i + 1}`,
-          name: 'Nombre',
-          description: 'Descripcion',
-          price: 0,
-          photoDataUrl: '',
-          category: 'Categoria',
-          isPromo: false,
-        }));
-
-        return [...promoSamples, ...menuSamples];
+      function getDynamicCategories(items: StorefrontProduct[]): string[] {
+        const unique = new Set<string>();
+        items.forEach((item) => {
+          const cat = item.category?.trim();
+          if (cat) unique.add(cat);
+        });
+        return ['Todas', ...Array.from(unique)];
       }
 
       const storeInfo = readStoreInfo(storeSlug);
       const branches = readBranches(storeSlug);
       let selectedBranchId = readSelectedBranchId(storeSlug);
       const allProducts = readCatalogProducts(storeSlug);
+      const CATEGORIES = getDynamicCategories(allProducts);
 
-      const resolvedStoreName = storeInfo.name?.trim() || formatSlugName(storeSlug) || 'Nombre del negocio';
+      const resolvedStoreName =
+        storeInfo.name?.trim() || formatSlugName(storeSlug) || 'Nombre del negocio';
       document.title = `${resolvedStoreName} · TuTienda.app`;
 
       try {
@@ -606,14 +601,14 @@ const { slug } = Astro.params;
       function matchesFilters(item: StorefrontProduct): boolean {
         const categoryOk =
           activeCategory === 'Todas' ||
-          activeCategory === 'Categoria' ||
-          item.category.toLowerCase() === activeCategory.toLowerCase();
+          item.category.trim().toLowerCase() === activeCategory.trim().toLowerCase();
 
         const q = searchQuery.trim().toLowerCase();
         const searchOk =
           !q ||
           item.name.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q);
+          item.description.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q);
 
         return categoryOk && searchOk;
       }
