@@ -526,12 +526,14 @@ const { slug } = Astro.params;
       function buildProductCard(product: StorefrontProduct): HTMLElement {
         const qty = cartQuantities[product.id] ?? 0;
 
+        // Horizontal en móvil (texto a la izquierda, foto 4:5 a la derecha); card vertical en sm+
         const article = document.createElement('article');
-        article.className = 'flex min-w-0 flex-col';
+        article.className =
+          'flex min-w-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0';
 
         const frame = document.createElement('div');
         frame.className =
-          'relative aspect-[4/5] w-full shrink-0 overflow-hidden rounded-3xl bg-slate-200/90';
+          'order-2 relative aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-200/90 sm:order-1 sm:w-full sm:rounded-3xl';
 
         if (product.photoDataUrl) {
           const img = document.createElement('img');
@@ -541,16 +543,21 @@ const { slug } = Astro.params;
           frame.appendChild(img);
         }
 
+        const infoBlock = document.createElement('div');
+        infoBlock.className =
+          'order-1 flex min-w-0 flex-1 flex-col sm:order-2 sm:flex-initial';
+
         const titleEl = document.createElement('h3');
-        titleEl.className = 'mt-2.5 truncate text-base font-extrabold leading-snug text-slate-950';
+        titleEl.className =
+          'truncate text-base font-extrabold leading-snug text-slate-950 sm:mt-2.5';
         titleEl.textContent = product.name;
 
         const descEl = document.createElement('p');
-        descEl.className = 'line-clamp-2 text-xs font-medium text-slate-600';
+        descEl.className = 'mt-0.5 line-clamp-2 text-xs font-medium text-slate-600';
         descEl.textContent = product.description;
 
         const bottomRow = document.createElement('div');
-        bottomRow.className = 'mt-1.5 flex items-center justify-between gap-2';
+        bottomRow.className = 'mt-2 flex items-center justify-between gap-2 sm:mt-1.5';
 
         const priceEl = document.createElement('span');
         priceEl.className = 'text-base font-extrabold text-slate-950';
@@ -586,10 +593,12 @@ const { slug } = Astro.params;
         bottomRow.appendChild(priceEl);
         bottomRow.appendChild(qtyControls);
 
+        infoBlock.appendChild(titleEl);
+        infoBlock.appendChild(descEl);
+        infoBlock.appendChild(bottomRow);
+
         article.appendChild(frame);
-        article.appendChild(titleEl);
-        article.appendChild(descEl);
-        article.appendChild(bottomRow);
+        article.appendChild(infoBlock);
 
         return article;
       }
