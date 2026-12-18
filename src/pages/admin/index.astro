@@ -122,7 +122,7 @@ import '../../styles/global.css';
             </span>
             <span class="mt-3 text-base font-bold text-slate-950">Crear producto</span>
             <span class="mt-1 text-xs text-slate-500">
-              Agregar foto, nombre, categoría, descripción y precio
+              Foto cuadrada, categoría, precio y variaciones
             </span>
           </button>
 
@@ -159,7 +159,7 @@ import '../../styles/global.css';
         <form id="create-product-form" class="mt-5 space-y-4" novalidate>
           <div>
             <label for="prod-photo-input" class="block text-xs font-bold text-slate-800">
-              Subir foto *
+              Subir foto (cuadrada 1:1) *
             </label>
             <input
               id="prod-photo-input"
@@ -169,7 +169,7 @@ import '../../styles/global.css';
               class="mt-1.5 block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 p-2.5 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
             />
             <div id="prod-photo-preview-wrap" class="mt-3 hidden items-center gap-3">
-              <div class="relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              <div class="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                 <img
                   id="prod-photo-preview-img"
                   alt="Vista previa del producto"
@@ -189,7 +189,7 @@ import '../../styles/global.css';
               name="name"
               type="text"
               required
-              placeholder="Ej. Camisa de lino azul"
+              placeholder="Ej. Café frío o Pizza artesanal"
               class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
           </div>
@@ -231,7 +231,7 @@ import '../../styles/global.css';
 
           <div>
             <label for="prod-price-input" class="block text-xs font-bold text-slate-800">
-              Precio (USD) *
+              Precio base (USD) *
             </label>
             <input
               id="prod-price-input"
@@ -243,6 +243,27 @@ import '../../styles/global.css';
               placeholder="25.00"
               class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
+          </div>
+
+          <!-- Variaciones del producto (tamaño, sabores, capacidad, ingredientes extra) -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-slate-900">Variaciones (opcional)</p>
+                <p class="text-[11px] text-slate-500">
+                  Tamaño, sabores, capacidad, ingredientes extra y su precio adicional.
+                </p>
+              </div>
+              <button
+                id="add-variation-group-btn"
+                type="button"
+                class="cursor-pointer rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800"
+              >
+                + Agregar grupo
+              </button>
+            </div>
+
+            <div id="variation-groups-container" class="mt-3 space-y-3"></div>
           </div>
 
           <p
@@ -475,6 +496,19 @@ import '../../styles/global.css';
         dispatch: string;
       }
 
+      interface ProductVariationOption {
+        id: string;
+        label: string;
+        priceDelta: number;
+      }
+
+      interface ProductVariationGroup {
+        id: string;
+        name: string;
+        type: 'single' | 'multiple';
+        options: ProductVariationOption[];
+      }
+
       interface MenuProductCard {
         id: string;
         name: string;
@@ -483,6 +517,7 @@ import '../../styles/global.css';
         price: number;
         photoDataUrl: string;
         isPromo?: boolean;
+        variationGroups?: ProductVariationGroup[];
       }
 
       interface BranchCardItem {
@@ -533,6 +568,9 @@ import '../../styles/global.css';
       ) as HTMLTextAreaElement | null;
       const priceInput = document.getElementById('prod-price-input') as HTMLInputElement | null;
 
+      const addVariationGroupBtn = document.getElementById('add-variation-group-btn');
+      const variationGroupsContainer = document.getElementById('variation-groups-container');
+
       const branchesModal = document.getElementById('branches-modal');
       const closeBranchesModalBtn = document.getElementById('close-branches-modal-btn');
       const openCreateBranchCard = document.getElementById('open-create-branch-card');
@@ -565,6 +603,7 @@ import '../../styles/global.css';
       const branchFacadeFileNameEl = document.getElementById('branch-facade-file-name');
 
       let editingProductId: string | null = null;
+      let draftVariationGroups: ProductVariationGroup[] = [];
 
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
@@ -753,6 +792,151 @@ import '../../styles/global.css';
 
       let menuProducts: MenuProductCard[] = loadMenuProducts(activeSlug);
 
+      function renderVariationGroupsEditor() {
+        if (!variationGroupsContainer) return;
+        variationGroupsContainer.innerHTML = '';
+
+        if (draftVariationGroups.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-slate-400';
+          empty.textContent = 'Sin variaciones agregadas.';
+          variationGroupsContainer.appendChild(empty);
+          return;
+        }
+
+        draftVariationGroups.forEach((group, groupIndex) => {
+          const box = document.createElement('div');
+          box.className = 'rounded-xl border border-slate-200 bg-white p-3 space-y-2.5';
+
+          const header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center gap-2';
+
+          const nameField = document.createElement('input');
+          nameField.type = 'text';
+          nameField.value = group.name;
+          nameField.placeholder = 'Ej. Tamaño, Sabores, Extra...';
+          nameField.className =
+            'min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-950 focus:border-slate-950 focus:outline-none';
+          nameField.addEventListener('input', () => {
+            draftVariationGroups[groupIndex].name = nameField.value;
+          });
+
+          const typeSelect = document.createElement('select');
+          typeSelect.className =
+            'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 focus:border-slate-950 focus:outline-none';
+          const optSingle = document.createElement('option');
+          optSingle.value = 'single';
+          optSingle.textContent = 'Elegir 1';
+          const optMulti = document.createElement('option');
+          optMulti.value = 'multiple';
+          optMulti.textContent = 'Varios';
+          typeSelect.appendChild(optSingle);
+          typeSelect.appendChild(optMulti);
+          typeSelect.value = group.type;
+          typeSelect.addEventListener('change', () => {
+            draftVariationGroups[groupIndex].type =
+              typeSelect.value === 'multiple' ? 'multiple' : 'single';
+          });
+
+          const removeGroupBtn = document.createElement('button');
+          removeGroupBtn.type = 'button';
+          removeGroupBtn.className =
+            'cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100';
+          removeGroupBtn.textContent = 'Quitar';
+          removeGroupBtn.addEventListener('click', () => {
+            draftVariationGroups.splice(groupIndex, 1);
+            renderVariationGroupsEditor();
+          });
+
+          header.appendChild(nameField);
+          header.appendChild(typeSelect);
+          header.appendChild(removeGroupBtn);
+          box.appendChild(header);
+
+          const optionsList = document.createElement('div');
+          optionsList.className = 'space-y-2';
+
+          group.options.forEach((opt, optIndex) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+
+            const labelInput = document.createElement('input');
+            labelInput.type = 'text';
+            labelInput.value = opt.label;
+            labelInput.placeholder = 'Opción (ej. Grande)';
+            labelInput.className =
+              'min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-950 focus:outline-none';
+            labelInput.addEventListener('input', () => {
+              draftVariationGroups[groupIndex].options[optIndex].label = labelInput.value;
+            });
+
+            const priceInputOpt = document.createElement('input');
+            priceInputOpt.type = 'number';
+            priceInputOpt.step = '0.01';
+            priceInputOpt.min = '0';
+            priceInputOpt.value = String(opt.priceDelta ?? 0);
+            priceInputOpt.placeholder = '0.00';
+            priceInputOpt.className =
+              'w-24 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-950 focus:outline-none';
+            priceInputOpt.addEventListener('input', () => {
+              const val = Number(priceInputOpt.value);
+              draftVariationGroups[groupIndex].options[optIndex].priceDelta =
+                Number.isNaN(val) || val < 0 ? 0 : val;
+            });
+
+            const removeOptBtn = document.createElement('button');
+            removeOptBtn.type = 'button';
+            removeOptBtn.className =
+              'cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600';
+            removeOptBtn.textContent = '×';
+            removeOptBtn.addEventListener('click', () => {
+              draftVariationGroups[groupIndex].options.splice(optIndex, 1);
+              renderVariationGroupsEditor();
+            });
+
+            row.appendChild(labelInput);
+            row.appendChild(priceInputOpt);
+            row.appendChild(removeOptBtn);
+            optionsList.appendChild(row);
+          });
+
+          box.appendChild(optionsList);
+
+          const addOptionBtn = document.createElement('button');
+          addOptionBtn.type = 'button';
+          addOptionBtn.className =
+            'cursor-pointer rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-slate-950';
+          addOptionBtn.textContent = '+ Agregar opción y precio';
+          addOptionBtn.addEventListener('click', () => {
+            draftVariationGroups[groupIndex].options.push({
+              id: `opt-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+              label: '',
+              priceDelta: 0,
+            });
+            renderVariationGroupsEditor();
+          });
+
+          box.appendChild(addOptionBtn);
+          variationGroupsContainer.appendChild(box);
+        });
+      }
+
+      addVariationGroupBtn?.addEventListener('click', () => {
+        draftVariationGroups.push({
+          id: `grp-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          name: '',
+          type: 'single',
+          options: [
+            {
+              id: `opt-${Date.now()}`,
+              label: '',
+              priceDelta: 0,
+            },
+          ],
+        });
+        renderVariationGroupsEditor();
+      });
+
       function renderCreatedProductCards() {
         if (!createdProductsGrid) return;
         createdProductsGrid.innerHTML = '';
@@ -763,7 +947,7 @@ import '../../styles/global.css';
             'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs';
 
           const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-slate-100';
+          mediaBox.className = 'relative aspect-square w-full shrink-0 overflow-hidden bg-slate-100';
 
           const img = document.createElement('img');
           img.src = product.photoDataUrl;
@@ -792,6 +976,15 @@ import '../../styles/global.css';
           top.appendChild(catBadge);
           top.appendChild(title);
           top.appendChild(desc);
+
+          const varCount = product.variationGroups?.length ?? 0;
+          if (varCount > 0) {
+            const varNote = document.createElement('p');
+            varNote.className = 'mt-1 text-[11px] font-semibold text-slate-500';
+            varNote.textContent =
+              varCount === 1 ? '1 grupo de variaciones' : `${varCount} grupos de variaciones`;
+            top.appendChild(varNote);
+          }
 
           const footer = document.createElement('div');
           footer.className = 'mt-3 flex flex-col gap-2';
@@ -834,6 +1027,9 @@ import '../../styles/global.css';
 
       function resetCreateProductForm() {
         editingProductId = null;
+        draftVariationGroups = [];
+        renderVariationGroupsEditor();
+
         if (createProductTitleEl) createProductTitleEl.textContent = 'Crear producto';
         if (createProductSubmitBtn) createProductSubmitBtn.textContent = 'Guardar producto';
 
@@ -871,6 +1067,12 @@ import '../../styles/global.css';
         if (categoryInput) categoryInput.value = product.category || 'General';
         if (descriptionInput) descriptionInput.value = product.description;
         if (priceInput) priceInput.value = String(product.price);
+
+        draftVariationGroups = (product.variationGroups ?? []).map((grp) => ({
+          ...grp,
+          options: grp.options.map((o) => ({ ...o })),
+        }));
+        renderVariationGroupsEditor();
 
         if (product.photoDataUrl && photoPreviewWrap && photoPreviewImg && photoFileNameEl) {
           photoPreviewImg.src = product.photoDataUrl;
@@ -976,6 +1178,22 @@ import '../../styles/global.css';
           }
         }
 
+        const cleanVariationGroups: ProductVariationGroup[] = draftVariationGroups
+          .map((g) => ({
+            ...g,
+            name: g.name.trim(),
+            options: g.options
+              .map((o) => ({
+                ...o,
+                label: o.label.trim(),
+                priceDelta: Number.isNaN(Number(o.priceDelta))
+                  ? 0
+                  : Math.max(0, Number(o.priceDelta)),
+              }))
+              .filter((o) => o.label !== ''),
+          }))
+          .filter((g) => g.name !== '' && g.options.length > 0);
+
         const isPromo = category.toLowerCase() === 'promociones';
 
         if (existingProduct) {
@@ -989,6 +1207,7 @@ import '../../styles/global.css';
                   price,
                   photoDataUrl,
                   isPromo,
+                  variationGroups: cleanVariationGroups,
                 }
               : item
           );
@@ -1001,6 +1220,7 @@ import '../../styles/global.css';
             price,
             photoDataUrl,
             isPromo,
+            variationGroups: cleanVariationGroups,
           };
           menuProducts = [newProduct, ...menuProducts];
         }

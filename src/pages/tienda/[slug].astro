@@ -119,6 +119,46 @@ const { slug } = Astro.params;
       </main>
     </div>
 
+    <!-- Modal para elegir variaciones del producto -->
+    <div
+      id="variations-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="variations-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <h2 id="variations-modal-title" class="text-base font-extrabold text-slate-950"></h2>
+            <p id="variations-modal-subtitle" class="text-xs text-slate-500"></p>
+          </div>
+          <button
+            id="close-variations-modal-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <div id="variations-groups-list" class="mt-4 space-y-4"></div>
+
+        <div class="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
+          <span class="text-xs font-bold text-slate-600">Precio unitario</span>
+          <span id="variations-unit-price" class="text-base font-extrabold text-slate-950">$0.00</span>
+        </div>
+
+        <button
+          id="confirm-variations-add-btn"
+          type="button"
+          class="mt-4 flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-bold text-white transition hover:bg-slate-800"
+        >
+          Agregar al carrito
+        </button>
+      </div>
+    </div>
+
     <!-- Modal de Carrito -->
     <div
       id="cart-modal"
@@ -246,6 +286,19 @@ const { slug } = Astro.params;
         facadePhotoDataUrl?: string;
       }
 
+      interface ProductVariationOption {
+        id: string;
+        label: string;
+        priceDelta: number;
+      }
+
+      interface ProductVariationGroup {
+        id: string;
+        name: string;
+        type: 'single' | 'multiple';
+        options: ProductVariationOption[];
+      }
+
       interface StorefrontProduct {
         id: string;
         name: string;
@@ -254,6 +307,16 @@ const { slug } = Astro.params;
         photoDataUrl: string;
         category: string;
         isPromo?: boolean;
+        variationGroups?: ProductVariationGroup[];
+      }
+
+      interface CartEntry {
+        key: string;
+        productId: string;
+        productName: string;
+        unitPrice: number;
+        quantity: number;
+        selectedLabels: string[];
       }
 
       interface OrderRowItem {
@@ -291,6 +354,14 @@ const { slug } = Astro.params;
       const promotionsGrid = document.getElementById('promotions-grid');
       const menuGrid = document.getElementById('menu-grid');
 
+      const variationsModal = document.getElementById('variations-modal');
+      const variationsModalTitle = document.getElementById('variations-modal-title');
+      const variationsModalSubtitle = document.getElementById('variations-modal-subtitle');
+      const closeVariationsBtn = document.getElementById('close-variations-modal-btn');
+      const variationsGroupsList = document.getElementById('variations-groups-list');
+      const variationsUnitPriceEl = document.getElementById('variations-unit-price');
+      const confirmVariationsBtn = document.getElementById('confirm-variations-add-btn');
+
       const cartModal = document.getElementById('cart-modal');
       const closeCartBtn = document.getElementById('close-cart-modal-btn');
       const cartBranchCaption = document.getElementById('cart-branch-caption');
@@ -311,7 +382,10 @@ const { slug } = Astro.params;
 
       let activeCategory = 'Todas';
       let searchQuery = '';
-      const cartQuantities: Record<string, number> = {};
+      const cartEntries: Record<string, CartEntry> = {};
+
+      let pendingProductForVariations: StorefrontProduct | null = null;
+      let pendingSelections: Record<string, string[]> = {};
 
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
@@ -387,6 +461,9 @@ const { slug } = Astro.params;
                     typeof item.isPromo === 'boolean'
                       ? item.isPromo
                       : category.toLowerCase() === 'promociones',
+                  variationGroups: Array.isArray(item.variationGroups)
+                    ? (item.variationGroups as ProductVariationGroup[])
+                    : [],
                 };
               });
             }
@@ -491,19 +568,15 @@ const { slug } = Astro.params;
         });
       }
 
-      function changeQuantity(productId: string, delta: number) {
-        const next = Math.max(0, (cartQuantities[productId] ?? 0) + delta);
-        cartQuantities[productId] = next;
-        updateCartTotalDisplay();
-        renderCatalogSections();
-        if (cartModal && !cartModal.classList.contains('hidden')) {
-          renderCartModalItems();
-        }
+      function getProductCartQuantity(productId: string): number {
+        return Object.values(cartEntries)
+          .filter((entry) => entry.productId === productId)
+          .reduce((acc, entry) => acc + entry.quantity, 0);
       }
 
       function computeCartTotal(): number {
-        return allProducts.reduce(
-          (sum, item) => sum + item.price * (cartQuantities[item.id] ?? 0),
+        return Object.values(cartEntries).reduce(
+          (sum, entry) => sum + entry.unitPrice * entry.quantity,
           0
         );
       }
@@ -518,17 +591,203 @@ const { slug } = Astro.params;
         }
       }
 
-      function buildProductCard(product: StorefrontProduct): HTMLElement {
-        const qty = cartQuantities[product.id] ?? 0;
+      function addConfiguredItemToCart(
+        product: StorefrontProduct,
+        selectedOpts: { groupName: string; option: ProductVariationOption }[]
+      ) {
+        const sortedIds = selectedOpts.map((s) => s.option.id).sort();
+        const key = `${product.id}__${sortedIds.join(',') || 'base'}`;
+        const extrasTotal = selectedOpts.reduce((acc, s) => acc + (s.option.priceDelta || 0), 0);
+        const unitPrice = product.price + extrasTotal;
+        const selectedLabels = selectedOpts.map((s) =>
+          s.option.priceDelta > 0
+            ? `${s.groupName}: ${s.option.label} (+$${s.option.priceDelta.toFixed(2)})`
+            : `${s.groupName}: ${s.option.label}`
+        );
 
-        // Horizontal en móvil (texto a la izquierda, foto 4:5 a la derecha); card vertical en sm+
+        if (cartEntries[key]) {
+          cartEntries[key].quantity += 1;
+        } else {
+          cartEntries[key] = {
+            key,
+            productId: product.id,
+            productName: product.name,
+            unitPrice,
+            quantity: 1,
+            selectedLabels,
+          };
+        }
+
+        updateCartTotalDisplay();
+        renderCatalogSections();
+        if (cartModal && !cartModal.classList.contains('hidden')) {
+          renderCartModalItems();
+        }
+      }
+
+      function decrementProductInCart(product: StorefrontProduct) {
+        const matchingKeys = Object.keys(cartEntries).filter(
+          (k) => cartEntries[k].productId === product.id && cartEntries[k].quantity > 0
+        );
+        if (matchingKeys.length === 0) return;
+
+        const targetKey = matchingKeys[matchingKeys.length - 1];
+        const nextQty = cartEntries[targetKey].quantity - 1;
+        if (nextQty <= 0) {
+          delete cartEntries[targetKey];
+        } else {
+          cartEntries[targetKey].quantity = nextQty;
+        }
+
+        updateCartTotalDisplay();
+        renderCatalogSections();
+        if (cartModal && !cartModal.classList.contains('hidden')) {
+          renderCartModalItems();
+        }
+      }
+
+      function computePendingUnitPrice(): number {
+        if (!pendingProductForVariations) return 0;
+        let extras = 0;
+        (pendingProductForVariations.variationGroups ?? []).forEach((grp) => {
+          const chosenIds = pendingSelections[grp.id] ?? [];
+          grp.options.forEach((opt) => {
+            if (chosenIds.includes(opt.id)) {
+              extras += opt.priceDelta || 0;
+            }
+          });
+        });
+        return pendingProductForVariations.price + extras;
+      }
+
+      function renderVariationsModalContent() {
+        if (!pendingProductForVariations || !variationsGroupsList) return;
+        if (variationsModalTitle) {
+          variationsModalTitle.textContent = pendingProductForVariations.name;
+        }
+        if (variationsModalSubtitle) {
+          variationsModalSubtitle.textContent = `Precio base: $${pendingProductForVariations.price.toFixed(2)}`;
+        }
+
+        variationsGroupsList.innerHTML = '';
+
+        (pendingProductForVariations.variationGroups ?? []).forEach((grp) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'rounded-2xl border border-slate-200 p-3.5 space-y-2';
+
+          const grpTitle = document.createElement('p');
+          grpTitle.className = 'text-xs font-extrabold text-slate-950';
+          grpTitle.textContent =
+            grp.type === 'multiple' ? `${grp.name} (puedes elegir varios)` : `${grp.name} (elige 1)`;
+          wrap.appendChild(grpTitle);
+
+          grp.options.forEach((opt) => {
+            const currentIds = pendingSelections[grp.id] ?? [];
+            const isChecked = currentIds.includes(opt.id);
+
+            const rowBtn = document.createElement('button');
+            rowBtn.type = 'button';
+            rowBtn.className = isChecked
+              ? 'flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-950 bg-slate-100 px-3 py-2 text-left text-xs font-bold text-slate-950'
+              : 'flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-slate-400';
+
+            const leftLabel = document.createElement('span');
+            leftLabel.textContent = opt.label;
+
+            const rightDelta = document.createElement('span');
+            rightDelta.className = 'font-bold text-slate-900';
+            rightDelta.textContent = opt.priceDelta > 0 ? `+$${opt.priceDelta.toFixed(2)}` : 'Incluido';
+
+            rowBtn.appendChild(leftLabel);
+            rowBtn.appendChild(rightDelta);
+
+            rowBtn.addEventListener('click', () => {
+              if (grp.type === 'multiple') {
+                const exists = (pendingSelections[grp.id] ?? []).includes(opt.id);
+                pendingSelections[grp.id] = exists
+                  ? (pendingSelections[grp.id] ?? []).filter((id) => id !== opt.id)
+                  : [...(pendingSelections[grp.id] ?? []), opt.id];
+              } else {
+                pendingSelections[grp.id] = [opt.id];
+              }
+              renderVariationsModalContent();
+            });
+
+            wrap.appendChild(rowBtn);
+          });
+
+          variationsGroupsList.appendChild(wrap);
+        });
+
+        if (variationsUnitPriceEl) {
+          variationsUnitPriceEl.textContent = `$${computePendingUnitPrice().toFixed(2)}`;
+        }
+      }
+
+      function openVariationsModal(product: StorefrontProduct) {
+        pendingProductForVariations = product;
+        pendingSelections = {};
+        (product.variationGroups ?? []).forEach((grp) => {
+          if (grp.type === 'single' && grp.options[0]) {
+            pendingSelections[grp.id] = [grp.options[0].id];
+          } else {
+            pendingSelections[grp.id] = [];
+          }
+        });
+        renderVariationsModalContent();
+        variationsModal?.classList.remove('hidden');
+        variationsModal?.classList.add('flex');
+      }
+
+      function closeVariationsModal() {
+        pendingProductForVariations = null;
+        pendingSelections = {};
+        variationsModal?.classList.add('hidden');
+        variationsModal?.classList.remove('flex');
+      }
+
+      closeVariationsBtn?.addEventListener('click', closeVariationsModal);
+      variationsModal?.addEventListener('click', (event) => {
+        if (event.target === variationsModal) {
+          closeVariationsModal();
+        }
+      });
+
+      confirmVariationsBtn?.addEventListener('click', () => {
+        if (!pendingProductForVariations) return;
+        const chosen: { groupName: string; option: ProductVariationOption }[] = [];
+        (pendingProductForVariations.variationGroups ?? []).forEach((grp) => {
+          const ids = pendingSelections[grp.id] ?? [];
+          grp.options.forEach((opt) => {
+            if (ids.includes(opt.id)) {
+              chosen.push({ groupName: grp.name, option: opt });
+            }
+          });
+        });
+        const prod = pendingProductForVariations;
+        closeVariationsModal();
+        addConfiguredItemToCart(prod, chosen);
+      });
+
+      function handlePlusClick(product: StorefrontProduct) {
+        if (product.variationGroups && product.variationGroups.length > 0) {
+          openVariationsModal(product);
+        } else {
+          addConfiguredItemToCart(product, []);
+        }
+      }
+
+      function buildProductCard(product: StorefrontProduct): HTMLElement {
+        const qty = getProductCartQuantity(product.id);
+
+        // Horizontal en móvil (texto a la izquierda, foto cuadrada a la derecha); card vertical en sm+
         const article = document.createElement('article');
         article.className =
           'flex min-w-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0';
 
         const frame = document.createElement('div');
         frame.className =
-          'order-2 relative aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-200/90 sm:order-1 sm:w-full sm:rounded-3xl';
+          'order-2 relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-200/90 sm:order-1 sm:w-full sm:rounded-3xl';
 
         if (product.photoDataUrl) {
           const img = document.createElement('img');
@@ -551,6 +810,16 @@ const { slug } = Astro.params;
         descEl.className = 'mt-0.5 line-clamp-2 text-xs font-medium text-slate-600';
         descEl.textContent = product.description;
 
+        infoBlock.appendChild(titleEl);
+        infoBlock.appendChild(descEl);
+
+        if (product.variationGroups && product.variationGroups.length > 0) {
+          const varsEl = document.createElement('p');
+          varsEl.className = 'mt-1 truncate text-[11px] font-semibold text-slate-500';
+          varsEl.textContent = product.variationGroups.map((g) => g.name).join(' · ');
+          infoBlock.appendChild(varsEl);
+        }
+
         const bottomRow = document.createElement('div');
         bottomRow.className = 'mt-2 flex items-center justify-between gap-2 sm:mt-1.5';
 
@@ -567,7 +836,7 @@ const { slug } = Astro.params;
         minusBtn.className =
           'flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-400 bg-white text-xs font-bold text-slate-900 transition hover:border-slate-950';
         minusBtn.textContent = '-';
-        minusBtn.addEventListener('click', () => changeQuantity(product.id, -1));
+        minusBtn.addEventListener('click', () => decrementProductInCart(product));
 
         const qtyBadge = document.createElement('span');
         qtyBadge.className = 'min-w-5 text-center text-xs font-bold text-slate-950';
@@ -579,7 +848,7 @@ const { slug } = Astro.params;
         plusBtn.className =
           'flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white transition hover:bg-slate-800';
         plusBtn.textContent = '+';
-        plusBtn.addEventListener('click', () => changeQuantity(product.id, 1));
+        plusBtn.addEventListener('click', () => handlePlusClick(product));
 
         qtyControls.appendChild(minusBtn);
         qtyControls.appendChild(qtyBadge);
@@ -587,9 +856,6 @@ const { slug } = Astro.params;
 
         bottomRow.appendChild(priceEl);
         bottomRow.appendChild(qtyControls);
-
-        infoBlock.appendChild(titleEl);
-        infoBlock.appendChild(descEl);
         infoBlock.appendChild(bottomRow);
 
         article.appendChild(frame);
@@ -645,7 +911,7 @@ const { slug } = Astro.params;
         if (!cartItemsContainer) return;
         cartItemsContainer.innerHTML = '';
 
-        const selected = allProducts.filter((p) => (cartQuantities[p.id] ?? 0) > 0);
+        const selected = Object.values(cartEntries).filter((e) => e.quantity > 0);
         if (selected.length === 0) {
           const empty = document.createElement('p');
           empty.className = 'rounded-2xl bg-slate-50 px-4 py-6 text-center text-xs text-slate-500';
@@ -655,9 +921,7 @@ const { slug } = Astro.params;
           return;
         }
 
-        selected.forEach((item) => {
-          const qty = cartQuantities[item.id] ?? 0;
-
+        selected.forEach((entry) => {
           const row = document.createElement('div');
           row.className =
             'flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-3';
@@ -667,13 +931,21 @@ const { slug } = Astro.params;
 
           const name = document.createElement('p');
           name.className = 'truncate text-xs font-bold text-slate-950 sm:text-sm';
-          name.textContent = item.name;
+          name.textContent = entry.productName;
+
+          if (entry.selectedLabels.length > 0) {
+            const varLine = document.createElement('p');
+            varLine.className = 'mt-0.5 text-[11px] text-slate-500';
+            varLine.textContent = entry.selectedLabels.join(' · ');
+            left.appendChild(name);
+            left.appendChild(varLine);
+          } else {
+            left.appendChild(name);
+          }
 
           const sub = document.createElement('p');
-          sub.className = 'text-xs text-slate-500';
-          sub.textContent = `$${(item.price * qty).toFixed(2)}`;
-
-          left.appendChild(name);
+          sub.className = 'mt-0.5 text-xs font-semibold text-slate-700';
+          sub.textContent = `$${(entry.unitPrice * entry.quantity).toFixed(2)}`;
           left.appendChild(sub);
 
           const controls = document.createElement('div');
@@ -684,18 +956,31 @@ const { slug } = Astro.params;
           minus.className =
             'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-xs font-bold text-slate-900 hover:border-slate-950';
           minus.textContent = '-';
-          minus.addEventListener('click', () => changeQuantity(item.id, -1));
+          minus.addEventListener('click', () => {
+            entry.quantity = Math.max(0, entry.quantity - 1);
+            if (entry.quantity <= 0) {
+              delete cartEntries[entry.key];
+            }
+            updateCartTotalDisplay();
+            renderCatalogSections();
+            renderCartModalItems();
+          });
 
           const count = document.createElement('span');
           count.className = 'w-5 text-center text-xs font-bold';
-          count.textContent = String(qty);
+          count.textContent = String(entry.quantity);
 
           const plus = document.createElement('button');
           plus.type = 'button';
           plus.className =
             'flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white hover:bg-slate-800';
           plus.textContent = '+';
-          plus.addEventListener('click', () => changeQuantity(item.id, 1));
+          plus.addEventListener('click', () => {
+            entry.quantity += 1;
+            updateCartTotalDisplay();
+            renderCatalogSections();
+            renderCartModalItems();
+          });
 
           controls.appendChild(minus);
           controls.appendChild(count);
@@ -757,7 +1042,7 @@ const { slug } = Astro.params;
           cartErrorMsg.classList.add('hidden');
         }
 
-        const selected = allProducts.filter((p) => (cartQuantities[p.id] ?? 0) > 0);
+        const selected = Object.values(cartEntries).filter((e) => e.quantity > 0);
         const customerName = cartCustomerInput?.value.trim() ?? '';
         const payment = cartPaymentSelect?.value ?? 'Transferencia';
         const dispatch = cartDispatchSelect?.value ?? 'Envío';
@@ -789,9 +1074,12 @@ const { slug } = Astro.params;
         }
 
         const total = computeCartTotal();
-        const lines = selected.map((item) => {
-          const qty = cartQuantities[item.id] ?? 0;
-          return `- ${qty}x ${item.name} ($${(item.price * qty).toFixed(2)})`;
+        const lines = selected.map((entry) => {
+          const detail =
+            entry.selectedLabels.length > 0 ? ` [${entry.selectedLabels.join(', ')}]` : '';
+          return `- ${entry.quantity}x ${entry.productName}${detail} ($${(
+            entry.unitPrice * entry.quantity
+          ).toFixed(2)})`;
         });
 
         const message = [
