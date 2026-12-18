@@ -323,7 +323,7 @@ import '../../styles/global.css';
             </span>
             <span class="mt-3 text-base font-bold text-slate-950">Crear sucursal</span>
             <span class="mt-1 text-xs text-slate-500">
-              WhatsApp, ubicación, mapas y foto de fachada
+              WhatsApp, Maps, Waze, coordenadas y foto de fachada
             </span>
           </button>
 
@@ -423,7 +423,7 @@ import '../../styles/global.css';
               name="mapsUrl"
               type="url"
               required
-              placeholder="https://maps.google.com/?q=..."
+              placeholder="https://maps.google.com/?q=13.5286,-89.8117"
               class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
           </div>
@@ -437,9 +437,60 @@ import '../../styles/global.css';
               name="wazeUrl"
               type="url"
               required
-              placeholder="https://waze.com/ul?..."
+              placeholder="https://waze.com/ul?ll=13.5286,-89.8117&navigate=yes"
               class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
             />
+          </div>
+
+          <!-- Coordenadas detectadas desde Maps/Waze, capturadas por GPS o ingresadas a mano -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-slate-900">Coordenadas de la sucursal (opcional)</p>
+                <p class="text-[11px] text-slate-500">
+                  Se detectan desde Maps/Waze o puedes capturarlas con tu GPS.
+                </p>
+              </div>
+              <button
+                id="capture-branch-coords-btn"
+                type="button"
+                class="cursor-pointer rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800"
+              >
+                Capturar ubicación actual
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label for="branch-lat-input" class="block text-[11px] font-bold text-slate-700">
+                  Latitud
+                </label>
+                <input
+                  id="branch-lat-input"
+                  name="lat"
+                  type="number"
+                  step="any"
+                  placeholder="Ej. 13.528600"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="branch-lng-input" class="block text-[11px] font-bold text-slate-700">
+                  Longitud
+                </label>
+                <input
+                  id="branch-lng-input"
+                  name="lng"
+                  type="number"
+                  step="any"
+                  placeholder="Ej. -89.811700"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <p id="branch-coords-status" class="text-[11px] font-medium text-slate-500"></p>
           </div>
 
           <div>
@@ -520,6 +571,11 @@ import '../../styles/global.css';
         variationGroups?: ProductVariationGroup[];
       }
 
+      interface GeoCoords {
+        lat: number;
+        lng: number;
+      }
+
       interface BranchCardItem {
         id: string;
         whatsapp: string;
@@ -529,6 +585,8 @@ import '../../styles/global.css';
         mapsUrl: string;
         wazeUrl: string;
         facadePhotoDataUrl: string;
+        lat?: number;
+        lng?: number;
       }
 
       const STORES_KEY = 'saas_custom_stores_v1';
@@ -591,6 +649,12 @@ import '../../styles/global.css';
       const branchAddressInput = document.getElementById(
         'branch-address-input'
       ) as HTMLInputElement | null;
+      const captureBranchCoordsBtn = document.getElementById(
+        'capture-branch-coords-btn'
+      ) as HTMLButtonElement | null;
+      const branchLatInput = document.getElementById('branch-lat-input') as HTMLInputElement | null;
+      const branchLngInput = document.getElementById('branch-lng-input') as HTMLInputElement | null;
+      const branchCoordsStatus = document.getElementById('branch-coords-status');
       const branchMapsInput = document.getElementById('branch-maps-input') as HTMLInputElement | null;
       const branchWazeInput = document.getElementById('branch-waze-input') as HTMLInputElement | null;
       const branchFacadeInput = document.getElementById(
@@ -608,6 +672,69 @@ import '../../styles/global.css';
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
       }
+
+      function isValidLatLng(lat: number, lng: number): boolean {
+        return (
+          !Number.isNaN(lat) &&
+          !Number.isNaN(lng) &&
+          lat >= -90 &&
+          lat <= 90 &&
+          lng >= -180 &&
+          lng <= 180 &&
+          (lat !== 0 || lng !== 0)
+        );
+      }
+
+      function extractCoordsFromUrls(...urls: Array<string | undefined>): GeoCoords | null {
+        const patterns: RegExp[] = [
+          /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+          /[?&](?:q|query|ll|center|destination)=@?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i,
+          /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+          /[?&]lat=(-?\d+(?:\.\d+)?)&(?:lon|lng)=(-?\d+(?:\.\d+)?)/i,
+        ];
+
+        for (const rawUrl of urls) {
+          if (!rawUrl) continue;
+          let decoded = rawUrl.trim();
+          try {
+            decoded = decodeURIComponent(decoded);
+          } catch {
+            // Mantener cadena original si no es un URI válido
+          }
+
+          for (const pattern of patterns) {
+            const match = decoded.match(pattern);
+            if (match) {
+              const lat = Number(match[1]);
+              const lng = Number(match[2]);
+              if (isValidLatLng(lat, lng)) {
+                return { lat, lng };
+              }
+            }
+          }
+        }
+
+        return null;
+      }
+
+      function syncCoordsFromLinksIfEmpty() {
+        if (!branchLatInput || !branchLngInput) return;
+        const currentLat = branchLatInput.value.trim();
+        const currentLng = branchLngInput.value.trim();
+        if (currentLat !== '' || currentLng !== '') return;
+
+        const found = extractCoordsFromUrls(branchMapsInput?.value, branchWazeInput?.value);
+        if (found) {
+          branchLatInput.value = String(found.lat);
+          branchLngInput.value = String(found.lng);
+          if (branchCoordsStatus) {
+            branchCoordsStatus.textContent = `Coordenadas detectadas desde el enlace: ${found.lat}, ${found.lng}`;
+          }
+        }
+      }
+
+      branchMapsInput?.addEventListener('blur', syncCoordsFromLinksIfEmpty);
+      branchWazeInput?.addEventListener('blur', syncCoordsFromLinksIfEmpty);
 
       function getActiveSlug(): string {
         try {
@@ -1279,6 +1406,18 @@ import '../../styles/global.css';
           info.appendChild(addr);
           info.appendChild(wa);
 
+          const resolvedCoords =
+            typeof branch.lat === 'number' && typeof branch.lng === 'number'
+              ? { lat: branch.lat, lng: branch.lng }
+              : extractCoordsFromUrls(branch.mapsUrl, branch.wazeUrl);
+
+          if (resolvedCoords) {
+            const coordsEl = document.createElement('p');
+            coordsEl.className = 'mt-1 truncate font-mono text-[11px] text-slate-500';
+            coordsEl.textContent = `GPS: ${resolvedCoords.lat.toFixed(5)}, ${resolvedCoords.lng.toFixed(5)}`;
+            info.appendChild(coordsEl);
+          }
+
           const linksRow = document.createElement('div');
           linksRow.className = 'mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold';
 
@@ -1333,6 +1472,9 @@ import '../../styles/global.css';
 
       function resetCreateBranchForm() {
         createBranchForm?.reset();
+        if (branchCoordsStatus) {
+          branchCoordsStatus.textContent = '';
+        }
         if (createBranchError) {
           createBranchError.textContent = '';
           createBranchError.classList.add('hidden');
@@ -1348,6 +1490,47 @@ import '../../styles/global.css';
           branchFacadeFileNameEl.textContent = '';
         }
       }
+
+      captureBranchCoordsBtn?.addEventListener('click', () => {
+        if (!('geolocation' in navigator)) {
+          if (branchCoordsStatus) {
+            branchCoordsStatus.textContent = 'Este navegador no soporta geolocalización.';
+          }
+          return;
+        }
+
+        if (branchCoordsStatus) {
+          branchCoordsStatus.textContent = 'Obteniendo ubicación de la sucursal...';
+        }
+        if (captureBranchCoordsBtn) {
+          captureBranchCoordsBtn.disabled = true;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            if (captureBranchCoordsBtn) {
+              captureBranchCoordsBtn.disabled = false;
+            }
+            const lat = Number(position.coords.latitude.toFixed(6));
+            const lng = Number(position.coords.longitude.toFixed(6));
+            if (branchLatInput) branchLatInput.value = String(lat);
+            if (branchLngInput) branchLngInput.value = String(lng);
+            if (branchCoordsStatus) {
+              branchCoordsStatus.textContent = `Coordenadas capturadas: ${lat}, ${lng}`;
+            }
+          },
+          () => {
+            if (captureBranchCoordsBtn) {
+              captureBranchCoordsBtn.disabled = false;
+            }
+            if (branchCoordsStatus) {
+              branchCoordsStatus.textContent =
+                'No se pudo obtener la ubicación. Revisa los permisos o ingrésala a mano.';
+            }
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
 
       function openCreateBranchModal() {
         resetCreateBranchForm();
@@ -1411,6 +1594,8 @@ import '../../styles/global.css';
         const name = branchNameInput?.value.trim() ?? '';
         const municipality = branchMunicipalityInput?.value.trim() ?? '';
         const address = branchAddressInput?.value.trim() ?? '';
+        const rawLat = branchLatInput?.value.trim() ?? '';
+        const rawLng = branchLngInput?.value.trim() ?? '';
         const mapsUrl = branchMapsInput?.value.trim() ?? '';
         const wazeUrl = branchWazeInput?.value.trim() ?? '';
         const facadeFile = branchFacadeInput?.files?.[0];
@@ -1430,6 +1615,23 @@ import '../../styles/global.css';
           return;
         }
 
+        const parsedLat = rawLat !== '' ? Number(rawLat) : undefined;
+        const parsedLng = rawLng !== '' ? Number(rawLng) : undefined;
+
+        if (
+          (parsedLat !== undefined && (Number.isNaN(parsedLat) || parsedLat < -90 || parsedLat > 90)) ||
+          (parsedLng !== undefined && (Number.isNaN(parsedLng) || parsedLng < -180 || parsedLng > 180))
+        ) {
+          showBranchError('Ingresa una latitud válida (-90 a 90) y longitud válida (-180 a 180).');
+          return;
+        }
+
+        const extractedFromLinks = extractCoordsFromUrls(mapsUrl, wazeUrl);
+        const finalLat =
+          parsedLat !== undefined ? parsedLat : extractedFromLinks ? extractedFromLinks.lat : undefined;
+        const finalLng =
+          parsedLng !== undefined ? parsedLng : extractedFromLinks ? extractedFromLinks.lng : undefined;
+
         let facadePhotoDataUrl = '';
         try {
           facadePhotoDataUrl = await readFileAsDataUrl(facadeFile);
@@ -1447,6 +1649,8 @@ import '../../styles/global.css';
           mapsUrl,
           wazeUrl,
           facadePhotoDataUrl,
+          ...(finalLat !== undefined ? { lat: finalLat } : {}),
+          ...(finalLng !== undefined ? { lng: finalLng } : {}),
         };
 
         branches = [newBranch, ...branches];

@@ -309,6 +309,8 @@ const { slug } = Astro.params;
         name: string;
         municipality?: string;
         address?: string;
+        mapsUrl?: string;
+        wazeUrl?: string;
         facadePhotoDataUrl?: string;
         lat?: number;
         lng?: number;
@@ -437,6 +439,67 @@ const { slug } = Astro.params;
 
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
+      }
+
+      function isValidLatLng(lat: number, lng: number): boolean {
+        return (
+          !Number.isNaN(lat) &&
+          !Number.isNaN(lng) &&
+          lat >= -90 &&
+          lat <= 90 &&
+          lng >= -180 &&
+          lng <= 180 &&
+          (lat !== 0 || lng !== 0)
+        );
+      }
+
+      function extractCoordsFromUrls(
+        ...urls: Array<string | undefined>
+      ): { lat: number; lng: number } | null {
+        const patterns: RegExp[] = [
+          /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+          /[?&](?:q|query|ll|center|destination)=@?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i,
+          /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+          /[?&]lat=(-?\d+(?:\.\d+)?)&(?:lon|lng)=(-?\d+(?:\.\d+)?)/i,
+        ];
+
+        for (const rawUrl of urls) {
+          if (!rawUrl) continue;
+          let decoded = rawUrl.trim();
+          try {
+            decoded = decodeURIComponent(decoded);
+          } catch {
+            // Mantener cadena original si no es un URI válido
+          }
+
+          for (const pattern of patterns) {
+            const match = decoded.match(pattern);
+            if (match) {
+              const lat = Number(match[1]);
+              const lng = Number(match[2]);
+              if (isValidLatLng(lat, lng)) {
+                return { lat, lng };
+              }
+            }
+          }
+        }
+
+        return null;
+      }
+
+      function getBranchCoordinates(branch: BranchRecord | undefined): { lat: number; lng: number } {
+        const lat = Number(branch?.lat);
+        const lng = Number(branch?.lng);
+        if (isValidLatLng(lat, lng)) {
+          return { lat, lng };
+        }
+
+        const fromLinks = extractCoordsFromUrls(branch?.mapsUrl, branch?.wazeUrl);
+        if (fromLinks) {
+          return fromLinks;
+        }
+
+        return DEFAULT_BRANCH_COORDS;
       }
 
       function formatSlugName(slug: string): string {
@@ -690,21 +753,15 @@ const { slug } = Astro.params;
           (position) => {
             isLocatingCustomer = false;
             const branch = getCurrentBranch();
-            const originLat =
-              typeof branch?.lat === 'number' && !Number.isNaN(branch.lat)
-                ? branch.lat
-                : DEFAULT_BRANCH_COORDS.lat;
-            const originLng =
-              typeof branch?.lng === 'number' && !Number.isNaN(branch.lng)
-                ? branch.lng
-                : DEFAULT_BRANCH_COORDS.lng;
+            const origin = getBranchCoordinates(branch);
 
-            const distanceKm = haversineDistanceKm(
-              originLat,
-              originLng,
+            const rawDistanceKm = haversineDistanceKm(
+              origin.lat,
+              origin.lng,
               position.coords.latitude,
               position.coords.longitude
             );
+            const distanceKm = rawDistanceKm < 0.05 ? 0 : rawDistanceKm;
             const shippingCost = calculateShippingFee(distanceKm);
 
             customerLocation = {
@@ -721,7 +778,7 @@ const { slug } = Astro.params;
             customerLocation = null;
             syncShippingUI();
           },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
       }
 
