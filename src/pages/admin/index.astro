@@ -534,6 +534,191 @@ import '../../styles/global.css';
       </div>
     </div>
 
+    <!-- Modal 5: Configuracion general del negocio -->
+    <div
+      id="settings-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+      class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <p class="text-xs font-bold tracking-wider text-slate-400 uppercase">Ajustes de tienda</p>
+            <h2 id="settings-modal-title" class="mt-0.5 text-xl font-bold text-slate-950">
+              Configuracion
+            </h2>
+          </div>
+
+          <button
+            id="close-settings-modal-btn"
+            type="button"
+            aria-label="Cerrar ventana de configuración"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <form id="settings-form" class="mt-5 space-y-5" novalidate>
+          <!-- Identidad del negocio -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
+            <p class="text-xs font-extrabold text-slate-900">Identidad del negocio</p>
+
+            <div>
+              <label for="cfg-store-name-input" class="block text-xs font-bold text-slate-800">
+                Nombre de la tienda *
+              </label>
+              <input
+                id="cfg-store-name-input"
+                name="storeName"
+                type="text"
+                required
+                placeholder="Ej. Costa Azul"
+                class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="cfg-logo-input" class="block text-xs font-bold text-slate-800">
+                Logo de la tienda
+              </label>
+              <input
+                id="cfg-logo-input"
+                name="logo"
+                type="file"
+                accept="image/*"
+                class="mt-1.5 block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-white p-2.5 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
+              />
+              <div id="cfg-logo-preview-wrap" class="mt-3 hidden items-center gap-3">
+                <div class="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                  <img
+                    id="cfg-logo-preview-img"
+                    alt="Vista previa del logo"
+                    class="absolute inset-0 h-full w-full object-cover object-center"
+                  />
+                </div>
+                <span id="cfg-logo-file-name" class="truncate text-xs font-medium text-slate-600"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Métodos de pago habilitados -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Métodos de pago habilitados</p>
+              <p class="text-[11px] text-slate-500">
+                Elige cuáles aparecerán disponibles para el cliente al enviar su pedido por WhatsApp.
+              </p>
+            </div>
+
+            <div class="space-y-2.5 text-xs font-semibold text-slate-800">
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <input
+                  id="cfg-pay-transfer"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-slate-300 text-slate-950 focus:ring-slate-950"
+                />
+                <span>Transferencia bancaria</span>
+              </label>
+
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <input
+                  id="cfg-pay-link"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-slate-300 text-slate-950 focus:ring-slate-950"
+                />
+                <span>Link de pago</span>
+              </label>
+
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <input
+                  id="cfg-pay-cod"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-slate-300 text-slate-950 focus:ring-slate-950"
+                />
+                <span>Pago contra entrega</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Tarifas de envío -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Tarifas de envío (USD)</p>
+              <p class="text-[11px] text-slate-500">
+                Fórmula: tarifa base + (distancia en km × costo por km).
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label for="cfg-ship-base" class="block text-[11px] font-bold text-slate-700">
+                  Tarifa base ($)
+                </label>
+                <input
+                  id="cfg-ship-base"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-950 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="cfg-ship-per-km" class="block text-[11px] font-bold text-slate-700">
+                  Por km ($)
+                </label>
+                <input
+                  id="cfg-ship-per-km"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-950 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="cfg-ship-fallback" class="block text-[11px] font-bold text-slate-700">
+                  Sin GPS ($)
+                </label>
+                <input
+                  id="cfg-ship-fallback"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-950 focus:border-slate-950 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <p
+            id="settings-error"
+            role="alert"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700"
+          ></p>
+
+          <p
+            id="settings-saved-notice"
+            class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800"
+          >
+            Configuración guardada correctamente.
+          </p>
+
+          <div class="flex gap-3 pt-1">
+            <button
+              type="submit"
+              class="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.99]"
+            >
+              Guardar configuracion
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script>
       interface OrderRowItem {
         id: string;
@@ -588,6 +773,21 @@ import '../../styles/global.css';
         lng?: number;
       }
 
+      interface StoreConfigData {
+        storeName: string;
+        logoDataUrl?: string;
+        paymentMethods: {
+          transfer: boolean;
+          paymentLink: boolean;
+          cashOnDelivery: boolean;
+        };
+        shipping: {
+          baseFee: number;
+          perKmFee: number;
+          fallbackFee: number;
+        };
+      }
+
       const STORES_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
 
@@ -596,6 +796,9 @@ import '../../styles/global.css';
       const menuNavBtn = document.querySelector<HTMLAnchorElement>('a[data-nav-section="menu"]');
       const branchesNavBtn = document.querySelector<HTMLAnchorElement>(
         'a[data-nav-section="sucursales"]'
+      );
+      const settingsNavBtn = document.querySelector<HTMLAnchorElement>(
+        'a[data-nav-section="configuracion"]'
       );
       const activeBranchNameEl = document.getElementById('active-branch-name');
 
@@ -668,6 +871,29 @@ import '../../styles/global.css';
         'branch-facade-preview-img'
       ) as HTMLImageElement | null;
       const branchFacadeFileNameEl = document.getElementById('branch-facade-file-name');
+
+      const settingsModal = document.getElementById('settings-modal');
+      const closeSettingsModalBtn = document.getElementById('close-settings-modal-btn');
+      const settingsForm = document.getElementById('settings-form') as HTMLFormElement | null;
+      const cfgStoreNameInput = document.getElementById(
+        'cfg-store-name-input'
+      ) as HTMLInputElement | null;
+      const cfgLogoInput = document.getElementById('cfg-logo-input') as HTMLInputElement | null;
+      const cfgLogoPreviewWrap = document.getElementById('cfg-logo-preview-wrap');
+      const cfgLogoPreviewImg = document.getElementById(
+        'cfg-logo-preview-img'
+      ) as HTMLImageElement | null;
+      const cfgLogoFileNameEl = document.getElementById('cfg-logo-file-name');
+      const cfgPayTransfer = document.getElementById('cfg-pay-transfer') as HTMLInputElement | null;
+      const cfgPayLink = document.getElementById('cfg-pay-link') as HTMLInputElement | null;
+      const cfgPayCod = document.getElementById('cfg-pay-cod') as HTMLInputElement | null;
+      const cfgShipBase = document.getElementById('cfg-ship-base') as HTMLInputElement | null;
+      const cfgShipPerKm = document.getElementById('cfg-ship-per-km') as HTMLInputElement | null;
+      const cfgShipFallback = document.getElementById(
+        'cfg-ship-fallback'
+      ) as HTMLInputElement | null;
+      const settingsError = document.getElementById('settings-error');
+      const settingsSavedNotice = document.getElementById('settings-saved-notice');
 
       let editingProductId: string | null = null;
       let editingBranchId: string | null = null;
@@ -765,6 +991,263 @@ import '../../styles/global.css';
       if (viewStoreLink) {
         viewStoreLink.href = `/tienda/${encodeURIComponent(activeSlug)}`;
       }
+
+      function formatSlugLabel(slug: string): string {
+        return slug
+          .split('-')
+          .filter(Boolean)
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(' ');
+      }
+
+      function configStorageKey(slug: string): string {
+        return `saas_store_config_${slug}`;
+      }
+
+      function getDefaultStoreConfig(slug: string): StoreConfigData {
+        let initialName = formatSlugLabel(slug) || 'Costa Azul';
+        let initialLogo = '';
+        try {
+          const rawStores = window.localStorage.getItem(STORES_KEY);
+          if (rawStores) {
+            const parsed = JSON.parse(rawStores);
+            if (Array.isArray(parsed)) {
+              const found = parsed.find((item) => item?.slug === slug);
+              if (found?.name) initialName = String(found.name);
+              if (found?.logoDataUrl) initialLogo = String(found.logoDataUrl);
+            }
+          }
+        } catch {
+          // Ignorar errores de lectura
+        }
+
+        return {
+          storeName: initialName,
+          logoDataUrl: initialLogo,
+          paymentMethods: {
+            transfer: true,
+            paymentLink: true,
+            cashOnDelivery: true,
+          },
+          shipping: {
+            baseFee: 1.5,
+            perKmFee: 0.45,
+            fallbackFee: 2.5,
+          },
+        };
+      }
+
+      function loadStoreConfig(slug: string): StoreConfigData {
+        const fallback = getDefaultStoreConfig(slug);
+        try {
+          const raw = window.localStorage.getItem(configStorageKey(slug));
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw) as Partial<StoreConfigData>;
+          return {
+            storeName: parsed.storeName?.trim() || fallback.storeName,
+            logoDataUrl:
+              typeof parsed.logoDataUrl === 'string'
+                ? parsed.logoDataUrl
+                : fallback.logoDataUrl,
+            paymentMethods: {
+              transfer: parsed.paymentMethods?.transfer ?? true,
+              paymentLink: parsed.paymentMethods?.paymentLink ?? true,
+              cashOnDelivery: parsed.paymentMethods?.cashOnDelivery ?? true,
+            },
+            shipping: {
+              baseFee:
+                typeof parsed.shipping?.baseFee === 'number' && !Number.isNaN(parsed.shipping.baseFee)
+                  ? parsed.shipping.baseFee
+                  : fallback.shipping.baseFee,
+              perKmFee:
+                typeof parsed.shipping?.perKmFee === 'number' &&
+                !Number.isNaN(parsed.shipping.perKmFee)
+                  ? parsed.shipping.perKmFee
+                  : fallback.shipping.perKmFee,
+              fallbackFee:
+                typeof parsed.shipping?.fallbackFee === 'number' &&
+                !Number.isNaN(parsed.shipping.fallbackFee)
+                  ? parsed.shipping.fallbackFee
+                  : fallback.shipping.fallbackFee,
+            },
+          };
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveStoreConfig(slug: string, cfg: StoreConfigData) {
+        try {
+          window.localStorage.setItem(configStorageKey(slug), JSON.stringify(cfg));
+          const rawStores = window.localStorage.getItem(STORES_KEY);
+          const list = rawStores ? JSON.parse(rawStores) : [];
+          if (Array.isArray(list)) {
+            const idx = list.findIndex((item) => item?.slug === slug);
+            if (idx >= 0) {
+              list[idx] = {
+                ...list[idx],
+                name: cfg.storeName,
+                ...(cfg.logoDataUrl ? { logoDataUrl: cfg.logoDataUrl } : {}),
+              };
+            } else {
+              list.unshift({
+                name: cfg.storeName,
+                slug,
+                ...(cfg.logoDataUrl ? { logoDataUrl: cfg.logoDataUrl } : {}),
+              });
+            }
+            window.localStorage.setItem(STORES_KEY, JSON.stringify(list));
+          }
+        } catch {
+          // Ignorar errores de cuota de almacenamiento local
+        }
+      }
+
+      let storeConfig: StoreConfigData = loadStoreConfig(activeSlug);
+
+      function populateSettingsForm() {
+        if (settingsError) {
+          settingsError.textContent = '';
+          settingsError.classList.add('hidden');
+        }
+        if (settingsSavedNotice) {
+          settingsSavedNotice.classList.add('hidden');
+        }
+        if (cfgLogoInput) cfgLogoInput.value = '';
+
+        if (cfgStoreNameInput) cfgStoreNameInput.value = storeConfig.storeName;
+        if (cfgPayTransfer) cfgPayTransfer.checked = storeConfig.paymentMethods.transfer;
+        if (cfgPayLink) cfgPayLink.checked = storeConfig.paymentMethods.paymentLink;
+        if (cfgPayCod) cfgPayCod.checked = storeConfig.paymentMethods.cashOnDelivery;
+
+        if (cfgShipBase) cfgShipBase.value = String(storeConfig.shipping.baseFee);
+        if (cfgShipPerKm) cfgShipPerKm.value = String(storeConfig.shipping.perKmFee);
+        if (cfgShipFallback) cfgShipFallback.value = String(storeConfig.shipping.fallbackFee);
+
+        if (storeConfig.logoDataUrl && cfgLogoPreviewWrap && cfgLogoPreviewImg && cfgLogoFileNameEl) {
+          cfgLogoPreviewImg.src = storeConfig.logoDataUrl;
+          cfgLogoFileNameEl.textContent = 'Logo actual guardado';
+          cfgLogoPreviewWrap.classList.remove('hidden');
+          cfgLogoPreviewWrap.classList.add('flex');
+        } else if (cfgLogoPreviewWrap) {
+          cfgLogoPreviewWrap.classList.add('hidden');
+          cfgLogoPreviewWrap.classList.remove('flex');
+        }
+      }
+
+      function openSettingsModal() {
+        storeConfig = loadStoreConfig(activeSlug);
+        populateSettingsForm();
+        settingsModal?.classList.remove('hidden');
+        settingsModal?.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        settingsModal?.classList.add('hidden');
+        settingsModal?.classList.remove('flex');
+      }
+
+      settingsNavBtn?.addEventListener('click', (event) => {
+        event.preventDefault();
+        openSettingsModal();
+      });
+
+      closeSettingsModalBtn?.addEventListener('click', closeSettingsModal);
+      settingsModal?.addEventListener('click', (event) => {
+        if (event.target === settingsModal) {
+          closeSettingsModal();
+        }
+      });
+
+      cfgLogoInput?.addEventListener('change', () => {
+        const file = cfgLogoInput.files?.[0];
+        if (!file || !cfgLogoPreviewWrap || !cfgLogoPreviewImg || !cfgLogoFileNameEl) return;
+        const url = URL.createObjectURL(file);
+        cfgLogoPreviewImg.src = url;
+        cfgLogoFileNameEl.textContent = file.name;
+        cfgLogoPreviewWrap.classList.remove('hidden');
+        cfgLogoPreviewWrap.classList.add('flex');
+      });
+
+      settingsForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (settingsError) {
+          settingsError.textContent = '';
+          settingsError.classList.add('hidden');
+        }
+        if (settingsSavedNotice) {
+          settingsSavedNotice.classList.add('hidden');
+        }
+
+        const nameVal = cfgStoreNameInput?.value.trim() ?? '';
+        const allowTransfer = Boolean(cfgPayTransfer?.checked);
+        const allowLink = Boolean(cfgPayLink?.checked);
+        const allowCod = Boolean(cfgPayCod?.checked);
+
+        const baseFee = Number(cfgShipBase?.value ?? '0');
+        const perKmFee = Number(cfgShipPerKm?.value ?? '0');
+        const fallbackFee = Number(cfgShipFallback?.value ?? '0');
+
+        if (!nameVal) {
+          if (settingsError) {
+            settingsError.textContent = 'Ingresa el nombre de la tienda.';
+            settingsError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (!allowTransfer && !allowLink && !allowCod) {
+          if (settingsError) {
+            settingsError.textContent = 'Activa al menos un método de pago para la tienda.';
+            settingsError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (
+          [baseFee, perKmFee, fallbackFee].some((n) => Number.isNaN(n) || n < 0)
+        ) {
+          if (settingsError) {
+            settingsError.textContent = 'Las tarifas de envío deben ser números iguales o mayores a 0.';
+            settingsError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        let nextLogo = storeConfig.logoDataUrl ?? '';
+        const logoFile = cfgLogoInput?.files?.[0];
+        if (logoFile) {
+          try {
+            nextLogo = await readFileAsDataUrl(logoFile);
+          } catch {
+            if (settingsError) {
+              settingsError.textContent = 'No se pudo leer el logo seleccionado.';
+              settingsError.classList.remove('hidden');
+            }
+            return;
+          }
+        }
+
+        storeConfig = {
+          storeName: nameVal,
+          logoDataUrl: nextLogo,
+          paymentMethods: {
+            transfer: allowTransfer,
+            paymentLink: allowLink,
+            cashOnDelivery: allowCod,
+          },
+          shipping: {
+            baseFee,
+            perKmFee,
+            fallbackFee,
+          },
+        };
+
+        saveStoreConfig(activeSlug, storeConfig);
+        if (settingsSavedNotice) {
+          settingsSavedNotice.classList.remove('hidden');
+        }
+      });
 
       function branchesStorageKey(slug: string): string {
         return `saas_branches_${slug}`;
