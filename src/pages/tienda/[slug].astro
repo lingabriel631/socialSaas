@@ -219,11 +219,7 @@ const { slug } = Astro.params;
                 id="cart-payment-method"
                 name="paymentMethod"
                 class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
-              >
-                <option value="Transferencia">Transferencia</option>
-                <option value="Link de pago">Link de pago</option>
-                <option value="Contra entrega">Contra entrega</option>
-              </select>
+              ></select>
             </div>
 
             <div>
@@ -303,6 +299,21 @@ const { slug } = Astro.params;
         logoDataUrl?: string;
       }
 
+      interface StoreConfigData {
+        storeName?: string;
+        logoDataUrl?: string;
+        paymentMethods?: {
+          transfer?: boolean;
+          paymentLink?: boolean;
+          cashOnDelivery?: boolean;
+        };
+        shipping?: {
+          baseFee?: number;
+          perKmFee?: number;
+          fallbackFee?: number;
+        };
+      }
+
       interface BranchRecord {
         id: string;
         whatsapp: string;
@@ -370,9 +381,11 @@ const { slug } = Astro.params;
       const STORES_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
 
-      const SHIPPING_BASE_FEE = 1.5;
-      const SHIPPING_PER_KM = 0.45;
-      const SHIPPING_FALLBACK_FEE = 2.5;
+      const DEFAULT_SHIPPING = {
+        baseFee: 1.5,
+        perKmFee: 0.45,
+        fallbackFee: 2.5,
+      };
       const DEFAULT_BRANCH_COORDS = { lat: 13.5286, lng: -89.8117 };
 
       const initialSlugAttr = document.body.dataset.storeSlug ?? 'costa-azul';
@@ -510,20 +523,86 @@ const { slug } = Astro.params;
           .join(' ');
       }
 
+      function readStoreConfig(slug: string): StoreConfigData | null {
+        try {
+          const raw = window.localStorage.getItem(`saas_store_config_${slug}`);
+          if (!raw) return null;
+          return JSON.parse(raw) as StoreConfigData;
+        } catch {
+          return null;
+        }
+      }
+
       function readStoreInfo(slug: string): StoreRecord {
+        const cfg = readStoreConfig(slug);
         try {
           const raw = window.localStorage.getItem(STORES_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
               const found = parsed.find((item) => item?.slug === slug) as StoreRecord | undefined;
-              if (found) return found;
+              if (found) {
+                return {
+                  ...found,
+                  name: cfg?.storeName?.trim() || found.name,
+                  logoDataUrl: cfg?.logoDataUrl || found.logoDataUrl,
+                };
+              }
             }
           }
         } catch {
           // Ignorar errores de almacenamiento local
         }
-        return { name: formatSlugName(slug) || 'Nombre del negocio', slug };
+        return {
+          name: cfg?.storeName?.trim() || formatSlugName(slug) || 'Nombre del negocio',
+          slug,
+          logoDataUrl: cfg?.logoDataUrl,
+        };
+      }
+
+      function getShippingRates(slug: string) {
+        const cfg = readStoreConfig(slug);
+        const baseFee =
+          typeof cfg?.shipping?.baseFee === 'number' && !Number.isNaN(cfg.shipping.baseFee)
+            ? Math.max(0, cfg.shipping.baseFee)
+            : DEFAULT_SHIPPING.baseFee;
+        const perKmFee =
+          typeof cfg?.shipping?.perKmFee === 'number' && !Number.isNaN(cfg.shipping.perKmFee)
+            ? Math.max(0, cfg.shipping.perKmFee)
+            : DEFAULT_SHIPPING.perKmFee;
+        const fallbackFee =
+          typeof cfg?.shipping?.fallbackFee === 'number' && !Number.isNaN(cfg.shipping.fallbackFee)
+            ? Math.max(0, cfg.shipping.fallbackFee)
+            : DEFAULT_SHIPPING.fallbackFee;
+
+        return { baseFee, perKmFee, fallbackFee };
+      }
+
+      function syncPaymentMethodsSelect(slug: string) {
+        if (!cartPaymentSelect) return;
+        const cfg = readStoreConfig(slug);
+        const prevValue = cartPaymentSelect.value;
+
+        const options: string[] = [];
+        if (cfg?.paymentMethods?.transfer ?? true) options.push('Transferencia');
+        if (cfg?.paymentMethods?.paymentLink ?? true) options.push('Link de pago');
+        if (cfg?.paymentMethods?.cashOnDelivery ?? true) options.push('Contra entrega');
+
+        if (options.length === 0) {
+          options.push('Transferencia');
+        }
+
+        cartPaymentSelect.innerHTML = '';
+        options.forEach((method) => {
+          const opt = document.createElement('option');
+          opt.value = method;
+          opt.textContent = method;
+          cartPaymentSelect.appendChild(opt);
+        });
+
+        if (prevValue && options.includes(prevValue)) {
+          cartPaymentSelect.value = prevValue;
+        }
       }
 
       function readBranches(slug: string): BranchRecord[] {
@@ -643,7 +722,8 @@ const { slug } = Astro.params;
       }
 
       function calculateShippingFee(distanceKm: number): number {
-        const raw = SHIPPING_BASE_FEE + distanceKm * SHIPPING_PER_KM;
+        const rates = getShippingRates(storeSlug);
+        const raw = rates.baseFee + distanceKm * rates.perKmFee;
         return Math.round(raw * 100) / 100;
       }
 
@@ -651,7 +731,7 @@ const { slug } = Astro.params;
         const dispatch = cartDispatchSelect?.value ?? 'Envío';
         if (dispatch !== 'Envío') return 0;
         if (customerLocation) return customerLocation.shippingCost;
-        return SHIPPING_FALLBACK_FEE;
+        return getShippingRates(storeSlug).fallbackFee;
       }
 
       function computeItemsSubtotal(): number {
@@ -680,6 +760,7 @@ const { slug } = Astro.params;
       function syncShippingUI() {
         const dispatch = cartDispatchSelect?.value ?? 'Envío';
         const isDelivery = dispatch === 'Envío';
+        const rates = getShippingRates(storeSlug);
 
         if (shippingBox) {
           shippingBox.classList.toggle('hidden', !isDelivery);
@@ -698,7 +779,7 @@ const { slug } = Astro.params;
             shippingDistanceLabel.textContent = 'Distancia: calculando...';
           }
           if (shippingCostValue) {
-            shippingCostValue.textContent = `$${SHIPPING_FALLBACK_FEE.toFixed(2)}`;
+            shippingCostValue.textContent = `$${rates.fallbackFee.toFixed(2)}`;
           }
           updateCartTotalDisplay();
           return;
@@ -723,7 +804,7 @@ const { slug } = Astro.params;
             shippingDistanceLabel.textContent = 'Distancia: estimada';
           }
           if (shippingCostValue) {
-            shippingCostValue.textContent = `$${SHIPPING_FALLBACK_FEE.toFixed(2)}`;
+            shippingCostValue.textContent = `$${rates.fallbackFee.toFixed(2)}`;
           }
         }
 
@@ -1262,6 +1343,7 @@ const { slug } = Astro.params;
 
       function openCartModal() {
         syncBranchUI();
+        syncPaymentMethodsSelect(storeSlug);
         renderCartModalItems();
         syncShippingUI();
         if ((cartDispatchSelect?.value ?? 'Envío') === 'Envío' && !customerLocation) {
@@ -1392,6 +1474,7 @@ const { slug } = Astro.params;
       });
 
       syncBranchUI();
+      syncPaymentMethodsSelect(storeSlug);
       renderCategoriesBar();
       renderCatalogSections();
       updateCartTotalDisplay();
