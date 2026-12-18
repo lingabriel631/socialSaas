@@ -83,6 +83,91 @@ import '../../styles/global.css';
       </main>
     </div>
 
+    <!-- Modal de detalle y gestión de pedido -->
+    <div
+      id="order-detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="order-detail-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <p id="order-detail-code" class="font-mono text-xs font-bold text-slate-400"></p>
+            <h2 id="order-detail-title" class="mt-0.5 text-lg font-extrabold text-slate-950">
+              Detalle del pedido
+            </h2>
+          </div>
+          <button
+            id="close-order-detail-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-3 text-xs sm:text-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Cliente</span>
+            <span id="order-detail-customer" class="font-bold text-slate-950"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Teléfono del cliente</span>
+            <span id="order-detail-phone" class="font-mono font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <label for="order-detail-status-select" class="text-slate-500">Estado</label>
+            <select
+              id="order-detail-status-select"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-950 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Pendiente">Pendiente</option>
+              <option value="En preparación">En preparación</option>
+              <option value="Listo">Listo</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Método de pago</span>
+            <span id="order-detail-payment" class="font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Despacho</span>
+            <span id="order-detail-dispatch" class="font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-bold text-slate-700">Total</span>
+            <span id="order-detail-total" class="text-base font-extrabold text-slate-950"></span>
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-between gap-3">
+          <button
+            id="delete-order-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            Eliminar pedido
+          </button>
+
+          <button
+            id="save-order-status-btn"
+            type="button"
+            class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+          >
+            Guardar estado
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal 1: Menú y listado de productos -->
     <div
       id="menu-products-modal"
@@ -725,6 +810,7 @@ import '../../styles/global.css';
         branchWhatsapp: string;
         source: 'whatsapp';
         customer: string;
+        customerPhone?: string;
         status: string;
         payment: string;
         total: string;
@@ -790,6 +876,7 @@ import '../../styles/global.css';
 
       const STORES_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+      const ORDER_STATUSES = ['Pendiente', 'En preparación', 'Listo', 'Entregado'] as const;
 
       const rowsContainer = document.getElementById('orders-rows');
       const viewStoreLink = document.querySelector<HTMLAnchorElement>('a[data-nav-section="tienda"]');
@@ -801,6 +888,20 @@ import '../../styles/global.css';
         'a[data-nav-section="configuracion"]'
       );
       const activeBranchNameEl = document.getElementById('active-branch-name');
+
+      const orderDetailModal = document.getElementById('order-detail-modal');
+      const closeOrderDetailBtn = document.getElementById('close-order-detail-btn');
+      const orderDetailCodeEl = document.getElementById('order-detail-code');
+      const orderDetailCustomerEl = document.getElementById('order-detail-customer');
+      const orderDetailPhoneEl = document.getElementById('order-detail-phone');
+      const orderDetailStatusSelect = document.getElementById(
+        'order-detail-status-select'
+      ) as HTMLSelectElement | null;
+      const orderDetailPaymentEl = document.getElementById('order-detail-payment');
+      const orderDetailDispatchEl = document.getElementById('order-detail-dispatch');
+      const orderDetailTotalEl = document.getElementById('order-detail-total');
+      const deleteOrderBtn = document.getElementById('delete-order-btn');
+      const saveOrderStatusBtn = document.getElementById('save-order-status-btn');
 
       const menuModal = document.getElementById('menu-products-modal');
       const closeMenuModalBtn = document.getElementById('close-menu-modal-btn');
@@ -897,6 +998,7 @@ import '../../styles/global.css';
 
       let editingProductId: string | null = null;
       let editingBranchId: string | null = null;
+      let activeOrderId: string | null = null;
       let draftVariationGroups: ProductVariationGroup[] = [];
 
       function normalizePhone(raw: string): string {
@@ -1204,9 +1306,7 @@ import '../../styles/global.css';
           return;
         }
 
-        if (
-          [baseFee, perKmFee, fallbackFee].some((n) => Number.isNaN(n) || n < 0)
-        ) {
+        if ([baseFee, perKmFee, fallbackFee].some((n) => Number.isNaN(n) || n < 0)) {
           if (settingsError) {
             settingsError.textContent = 'Las tarifas de envío deben ser números iguales o mayores a 0.';
             settingsError.classList.remove('hidden');
@@ -1307,13 +1407,86 @@ import '../../styles/global.css';
         }
       }
 
+      function saveAllOrders(slug: string, items: OrderRowItem[]) {
+        try {
+          window.localStorage.setItem(ordersStorageKey(slug), JSON.stringify(items));
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+      }
+
       let branches: BranchCardItem[] = loadBranches(activeSlug);
       let selectedBranchId: string = loadSelectedBranchId(activeSlug);
-      const allOrders: OrderRowItem[] = loadAllOrders(activeSlug);
+      let allOrders: OrderRowItem[] = loadAllOrders(activeSlug);
 
       function getSelectedBranch(): BranchCardItem | undefined {
         return branches.find((b) => b.id === selectedBranchId) ?? branches[0];
       }
+
+      function nextOrderStatus(current: string): string {
+        const idx = ORDER_STATUSES.indexOf(current as (typeof ORDER_STATUSES)[number]);
+        if (idx === -1) return ORDER_STATUSES[0];
+        return ORDER_STATUSES[(idx + 1) % ORDER_STATUSES.length];
+      }
+
+      function updateOrderStatus(orderId: string, newStatus: string) {
+        allOrders = allOrders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
+        saveAllOrders(activeSlug, allOrders);
+        renderOrderRows();
+      }
+
+      function deleteOrderById(orderId: string) {
+        allOrders = allOrders.filter((o) => o.id !== orderId);
+        saveAllOrders(activeSlug, allOrders);
+        renderOrderRows();
+      }
+
+      function openOrderDetailModal(order: OrderRowItem, indexNumber: string) {
+        activeOrderId = order.id;
+        if (orderDetailCodeEl) orderDetailCodeEl.textContent = `Pedido #${indexNumber}`;
+        if (orderDetailCustomerEl) orderDetailCustomerEl.textContent = order.customer;
+        if (orderDetailPhoneEl) {
+          orderDetailPhoneEl.textContent = order.customerPhone?.trim() || 'No registrado';
+        }
+        if (orderDetailStatusSelect) {
+          orderDetailStatusSelect.value = ORDER_STATUSES.includes(
+            order.status as (typeof ORDER_STATUSES)[number]
+          )
+            ? order.status
+            : 'Pendiente';
+        }
+        if (orderDetailPaymentEl) orderDetailPaymentEl.textContent = order.payment;
+        if (orderDetailDispatchEl) orderDetailDispatchEl.textContent = order.dispatch;
+        if (orderDetailTotalEl) orderDetailTotalEl.textContent = order.total;
+
+        orderDetailModal?.classList.remove('hidden');
+        orderDetailModal?.classList.add('flex');
+      }
+
+      function closeOrderDetailModal() {
+        activeOrderId = null;
+        orderDetailModal?.classList.add('hidden');
+        orderDetailModal?.classList.remove('flex');
+      }
+
+      closeOrderDetailBtn?.addEventListener('click', closeOrderDetailModal);
+      orderDetailModal?.addEventListener('click', (event) => {
+        if (event.target === orderDetailModal) {
+          closeOrderDetailModal();
+        }
+      });
+
+      saveOrderStatusBtn?.addEventListener('click', () => {
+        if (!activeOrderId || !orderDetailStatusSelect) return;
+        updateOrderStatus(activeOrderId, orderDetailStatusSelect.value);
+        closeOrderDetailModal();
+      });
+
+      deleteOrderBtn?.addEventListener('click', () => {
+        if (!activeOrderId) return;
+        deleteOrderById(activeOrderId);
+        closeOrderDetailModal();
+      });
 
       function renderOrderRows() {
         if (!rowsContainer) return;
@@ -1343,24 +1516,48 @@ import '../../styles/global.css';
         branchWhatsappOrders.forEach((order, index) => {
           const row = document.createElement('div');
           row.className =
-            'grid min-h-14 grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-500 bg-white px-4 py-3 text-center text-xs font-medium text-slate-800 shadow-[0_3px_4px_-2px_rgba(15,23,42,0.25)] sm:min-h-16 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-sm';
+            'grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-500 bg-white px-4 py-3 text-center text-xs font-medium text-slate-800 shadow-[0_3px_4px_-2px_rgba(15,23,42,0.25)] transition hover:border-slate-950 sm:min-h-16 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-sm';
 
           const displayNumber = String(index + 1).padStart(2, '0');
-          const cells = [
-            displayNumber,
-            order.customer,
-            order.status,
-            order.payment,
-            order.total,
-            order.dispatch,
-          ];
+          row.addEventListener('click', () => openOrderDetailModal(order, displayNumber));
 
-          cells.forEach((value) => {
-            const cell = document.createElement('span');
-            cell.className = 'truncate';
-            cell.textContent = value;
-            row.appendChild(cell);
+          const numCell = document.createElement('span');
+          numCell.className = 'truncate font-mono text-xs text-slate-500';
+          numCell.textContent = displayNumber;
+
+          const customerCell = document.createElement('span');
+          customerCell.className = 'truncate font-semibold text-slate-950';
+          customerCell.textContent = order.customer;
+
+          const statusBtn = document.createElement('button');
+          statusBtn.type = 'button';
+          statusBtn.title = 'Clic para cambiar estado';
+          statusBtn.className =
+            'mx-auto max-w-full cursor-pointer truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-900 transition hover:bg-slate-200';
+          statusBtn.textContent = order.status;
+          statusBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            updateOrderStatus(order.id, nextOrderStatus(order.status));
           });
+
+          const paymentCell = document.createElement('span');
+          paymentCell.className = 'truncate';
+          paymentCell.textContent = order.payment;
+
+          const totalCell = document.createElement('span');
+          totalCell.className = 'truncate font-bold text-slate-950';
+          totalCell.textContent = order.total;
+
+          const dispatchCell = document.createElement('span');
+          dispatchCell.className = 'truncate';
+          dispatchCell.textContent = order.dispatch;
+
+          row.appendChild(numCell);
+          row.appendChild(customerCell);
+          row.appendChild(statusBtn);
+          row.appendChild(paymentCell);
+          row.appendChild(totalCell);
+          row.appendChild(dispatchCell);
 
           rowsContainer.appendChild(row);
         });

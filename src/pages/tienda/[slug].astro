@@ -210,6 +210,20 @@ const { slug } = Astro.params;
             />
           </div>
 
+          <div>
+            <label for="cart-customer-phone" class="block text-xs font-bold text-slate-800">
+              Teléfono / WhatsApp del cliente *
+            </label>
+            <input
+              id="cart-customer-phone"
+              name="customerPhone"
+              type="tel"
+              required
+              placeholder="Ej. +503 7000-0000"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label for="cart-payment-method" class="block text-xs font-bold text-slate-800">
@@ -372,6 +386,7 @@ const { slug } = Astro.params;
         branchWhatsapp: string;
         source: 'whatsapp';
         customer: string;
+        customerPhone?: string;
         status: string;
         payment: string;
         total: string;
@@ -425,6 +440,9 @@ const { slug } = Astro.params;
       const cartCheckoutForm = document.getElementById('cart-checkout-form') as HTMLFormElement | null;
       const cartCustomerInput = document.getElementById(
         'cart-customer-name'
+      ) as HTMLInputElement | null;
+      const cartCustomerPhoneInput = document.getElementById(
+        'cart-customer-phone'
       ) as HTMLInputElement | null;
       const cartPaymentSelect = document.getElementById(
         'cart-payment-method'
@@ -1396,6 +1414,7 @@ const { slug } = Astro.params;
 
         const selected = Object.values(cartEntries).filter((e) => e.quantity > 0);
         const customerName = cartCustomerInput?.value.trim() ?? '';
+        const customerPhone = cartCustomerPhoneInput?.value.trim() ?? '';
         const payment = cartPaymentSelect?.value ?? 'Transferencia';
         const dispatch = cartDispatchSelect?.value ?? 'Envío';
         const notes = cartNotesInput?.value.trim() ?? '';
@@ -1412,6 +1431,14 @@ const { slug } = Astro.params;
         if (!customerName) {
           if (cartErrorMsg) {
             cartErrorMsg.textContent = 'Escribe tu nombre para enviar el pedido.';
+            cartErrorMsg.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (!customerPhone) {
+          if (cartErrorMsg) {
+            cartErrorMsg.textContent = 'Escribe tu número de teléfono para contactarte.';
             cartErrorMsg.classList.remove('hidden');
           }
           return;
@@ -1449,6 +1476,7 @@ const { slug } = Astro.params;
           dispatch === 'Envío' ? `Envío: $${shippingFee.toFixed(2)}` : '',
           `Total: $${total.toFixed(2)}`,
           `Cliente: ${customerName}`,
+          `Teléfono: ${customerPhone}`,
           `Pago: ${payment}`,
           `Despacho: ${dispatch}`,
           notes ? `Referencia: ${notes}` : '',
@@ -1462,6 +1490,7 @@ const { slug } = Astro.params;
           branchWhatsapp: normalizePhone(branch.whatsapp),
           source: 'whatsapp',
           customer: customerName,
+          customerPhone,
           status: 'Pendiente',
           payment,
           total: `$${total.toFixed(2)}`,
