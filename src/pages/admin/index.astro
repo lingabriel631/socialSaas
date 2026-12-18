@@ -333,7 +333,7 @@ import '../../styles/global.css';
       </div>
     </div>
 
-    <!-- Modal 4: Formulario para crear sucursal -->
+    <!-- Modal 4: Formulario para crear o modificar sucursal -->
     <div
       id="create-branch-modal"
       role="dialog"
@@ -350,7 +350,7 @@ import '../../styles/global.css';
           <button
             id="close-create-branch-btn"
             type="button"
-            aria-label="Cerrar formulario de crear sucursal"
+            aria-label="Cerrar formulario de sucursal"
             class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-slate-950"
           >
             Volver
@@ -502,7 +502,6 @@ import '../../styles/global.css';
               name="facadePhoto"
               type="file"
               accept="image/*"
-              required
               class="mt-1.5 block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 p-2.5 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800"
             />
             <div id="branch-facade-preview-wrap" class="mt-3 hidden items-center gap-3">
@@ -635,8 +634,12 @@ import '../../styles/global.css';
       const createdBranchesGrid = document.getElementById('created-branches-grid');
 
       const createBranchModal = document.getElementById('create-branch-modal');
+      const createBranchTitleEl = document.getElementById('create-branch-title');
       const closeCreateBranchBtn = document.getElementById('close-create-branch-btn');
       const createBranchForm = document.getElementById('create-branch-form') as HTMLFormElement | null;
+      const createBranchSubmitBtn = createBranchForm?.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+      );
       const createBranchError = document.getElementById('create-branch-error');
 
       const branchWhatsappInput = document.getElementById(
@@ -667,6 +670,7 @@ import '../../styles/global.css';
       const branchFacadeFileNameEl = document.getElementById('branch-facade-file-name');
 
       let editingProductId: string | null = null;
+      let editingBranchId: string | null = null;
       let draftVariationGroups: ProductVariationGroup[] = [];
 
       function normalizePhone(raw: string): string {
@@ -1438,17 +1442,30 @@ import '../../styles/global.css';
           linksRow.appendChild(mapsLink);
           linksRow.appendChild(wazeLink);
 
+          const actionsCol = document.createElement('div');
+          actionsCol.className = 'mt-3 flex flex-col gap-2';
+
+          const editBranchBtn = document.createElement('button');
+          editBranchBtn.type = 'button';
+          editBranchBtn.className =
+            'flex h-8 w-full cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 transition hover:border-slate-950 hover:text-slate-950';
+          editBranchBtn.textContent = 'Ver / Modificar';
+          editBranchBtn.addEventListener('click', () => openEditBranchModal(branch));
+
           const chooseBtn = document.createElement('button');
           chooseBtn.type = 'button';
           chooseBtn.className = isSelected
-            ? 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white'
-            : 'mt-3 flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500';
+            ? 'flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-bold text-white'
+            : 'flex h-9 w-full cursor-pointer items-center justify-center rounded-xl bg-slate-400 px-3 text-xs font-bold text-white transition hover:bg-slate-500';
           chooseBtn.textContent = isSelected ? 'Sucursal seleccionada' : 'Seleccionar sucursal';
           chooseBtn.addEventListener('click', () => selectBranch(branch.id));
 
+          actionsCol.appendChild(editBranchBtn);
+          actionsCol.appendChild(chooseBtn);
+
           body.appendChild(info);
           body.appendChild(linksRow);
-          body.appendChild(chooseBtn);
+          body.appendChild(actionsCol);
 
           card.appendChild(mediaBox);
           card.appendChild(body);
@@ -1471,6 +1488,10 @@ import '../../styles/global.css';
       }
 
       function resetCreateBranchForm() {
+        editingBranchId = null;
+        if (createBranchTitleEl) createBranchTitleEl.textContent = 'Crear sucursal';
+        if (createBranchSubmitBtn) createBranchSubmitBtn.textContent = 'Guardar sucursal';
+
         createBranchForm?.reset();
         if (branchCoordsStatus) {
           branchCoordsStatus.textContent = '';
@@ -1538,6 +1559,49 @@ import '../../styles/global.css';
         createBranchModal?.classList.add('flex');
       }
 
+      function openEditBranchModal(branch: BranchCardItem) {
+        resetCreateBranchForm();
+        editingBranchId = branch.id;
+
+        if (createBranchTitleEl) createBranchTitleEl.textContent = 'Ver / Modificar sucursal';
+        if (createBranchSubmitBtn) createBranchSubmitBtn.textContent = 'Guardar cambios';
+
+        if (branchWhatsappInput) branchWhatsappInput.value = branch.whatsapp;
+        if (branchNameInput) branchNameInput.value = branch.name;
+        if (branchMunicipalityInput) branchMunicipalityInput.value = branch.municipality;
+        if (branchAddressInput) branchAddressInput.value = branch.address;
+        if (branchMapsInput) branchMapsInput.value = branch.mapsUrl;
+        if (branchWazeInput) branchWazeInput.value = branch.wazeUrl;
+
+        const existingCoords =
+          typeof branch.lat === 'number' && typeof branch.lng === 'number'
+            ? { lat: branch.lat, lng: branch.lng }
+            : extractCoordsFromUrls(branch.mapsUrl, branch.wazeUrl);
+
+        if (existingCoords) {
+          if (branchLatInput) branchLatInput.value = String(existingCoords.lat);
+          if (branchLngInput) branchLngInput.value = String(existingCoords.lng);
+          if (branchCoordsStatus) {
+            branchCoordsStatus.textContent = `Coordenadas actuales: ${existingCoords.lat}, ${existingCoords.lng}`;
+          }
+        }
+
+        if (
+          branch.facadePhotoDataUrl &&
+          branchFacadePreviewWrap &&
+          branchFacadePreviewImg &&
+          branchFacadeFileNameEl
+        ) {
+          branchFacadePreviewImg.src = branch.facadePhotoDataUrl;
+          branchFacadeFileNameEl.textContent = 'Fachada actual guardada';
+          branchFacadePreviewWrap.classList.remove('hidden');
+          branchFacadePreviewWrap.classList.add('flex');
+        }
+
+        createBranchModal?.classList.remove('hidden');
+        createBranchModal?.classList.add('flex');
+      }
+
       function closeCreateBranchModal() {
         createBranchModal?.classList.add('hidden');
         createBranchModal?.classList.remove('flex');
@@ -1590,6 +1654,10 @@ import '../../styles/global.css';
           createBranchError.classList.add('hidden');
         }
 
+        const existingBranch = editingBranchId
+          ? branches.find((b) => b.id === editingBranchId)
+          : undefined;
+
         const whatsapp = branchWhatsappInput?.value.trim() ?? '';
         const name = branchNameInput?.value.trim() ?? '';
         const municipality = branchMunicipalityInput?.value.trim() ?? '';
@@ -1607,7 +1675,7 @@ import '../../styles/global.css';
           !address ||
           !mapsUrl ||
           !wazeUrl ||
-          !facadeFile
+          (!facadeFile && !existingBranch?.facadePhotoDataUrl)
         ) {
           showBranchError(
             'Completa WhatsApp, nombre de la sucursal, municipio, dirección, Maps, Waze y foto de fachada.'
@@ -1632,31 +1700,58 @@ import '../../styles/global.css';
         const finalLng =
           parsedLng !== undefined ? parsedLng : extractedFromLinks ? extractedFromLinks.lng : undefined;
 
-        let facadePhotoDataUrl = '';
-        try {
-          facadePhotoDataUrl = await readFileAsDataUrl(facadeFile);
-        } catch {
-          showBranchError('No se pudo procesar la foto de fachada. Intenta con otra imagen.');
-          return;
+        let facadePhotoDataUrl = existingBranch?.facadePhotoDataUrl ?? '';
+        if (facadeFile) {
+          try {
+            facadePhotoDataUrl = await readFileAsDataUrl(facadeFile);
+          } catch {
+            showBranchError('No se pudo procesar la foto de fachada. Intenta con otra imagen.');
+            return;
+          }
         }
 
-        const newBranch: BranchCardItem = {
-          id: `branch-${Date.now()}`,
-          whatsapp,
-          name,
-          municipality,
-          address,
-          mapsUrl,
-          wazeUrl,
-          facadePhotoDataUrl,
-          ...(finalLat !== undefined ? { lat: finalLat } : {}),
-          ...(finalLng !== undefined ? { lng: finalLng } : {}),
-        };
+        if (existingBranch) {
+          branches = branches.map((item) =>
+            item.id === existingBranch.id
+              ? {
+                  ...item,
+                  whatsapp,
+                  name,
+                  municipality,
+                  address,
+                  mapsUrl,
+                  wazeUrl,
+                  facadePhotoDataUrl,
+                  ...(finalLat !== undefined ? { lat: finalLat } : { lat: undefined }),
+                  ...(finalLng !== undefined ? { lng: finalLng } : { lng: undefined }),
+                }
+              : item
+          );
+          saveBranches(activeSlug, branches);
+          if (!selectedBranchId) {
+            selectedBranchId = existingBranch.id;
+            saveSelectedBranchId(activeSlug, existingBranch.id);
+          }
+        } else {
+          const newBranch: BranchCardItem = {
+            id: `branch-${Date.now()}`,
+            whatsapp,
+            name,
+            municipality,
+            address,
+            mapsUrl,
+            wazeUrl,
+            facadePhotoDataUrl,
+            ...(finalLat !== undefined ? { lat: finalLat } : {}),
+            ...(finalLng !== undefined ? { lng: finalLng } : {}),
+          };
 
-        branches = [newBranch, ...branches];
-        saveBranches(activeSlug, branches);
-        selectedBranchId = newBranch.id;
-        saveSelectedBranchId(activeSlug, newBranch.id);
+          branches = [newBranch, ...branches];
+          saveBranches(activeSlug, branches);
+          selectedBranchId = newBranch.id;
+          saveSelectedBranchId(activeSlug, newBranch.id);
+        }
+
         syncActiveBranchBadge();
         renderCreatedBranchCards();
         closeCreateBranchModal();
