@@ -241,6 +241,32 @@ const { slug } = Astro.params;
             </div>
           </div>
 
+          <!-- Bloque de ubicación y cálculo automático de envío -->
+          <div
+            id="shipping-calculator-box"
+            class="hidden rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">Costo de envío estimado</span>
+              <button
+                id="detect-location-btn"
+                type="button"
+                class="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 transition hover:border-slate-950"
+              >
+                Actualizar ubicación
+              </button>
+            </div>
+
+            <p id="shipping-status-text" class="text-xs text-slate-600">
+              Selecciona envío para calcular según tu ubicación.
+            </p>
+
+            <div class="flex items-center justify-between border-t border-slate-200/80 pt-2 text-xs">
+              <span id="shipping-distance-label" class="font-medium text-slate-500">Distancia: —</span>
+              <span id="shipping-cost-value" class="font-extrabold text-slate-950">$0.00</span>
+            </div>
+          </div>
+
           <div>
             <label for="cart-notes" class="block text-xs font-bold text-slate-800">
               Dirección o referencia
@@ -284,6 +310,8 @@ const { slug } = Astro.params;
         municipality?: string;
         address?: string;
         facadePhotoDataUrl?: string;
+        lat?: number;
+        lng?: number;
       }
 
       interface ProductVariationOption {
@@ -319,6 +347,13 @@ const { slug } = Astro.params;
         selectedLabels: string[];
       }
 
+      interface CustomerGeoLocation {
+        lat: number;
+        lng: number;
+        distanceKm: number;
+        shippingCost: number;
+      }
+
       interface OrderRowItem {
         id: string;
         branchWhatsapp: string;
@@ -332,6 +367,11 @@ const { slug } = Astro.params;
 
       const STORES_KEY = 'saas_custom_stores_v1';
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
+
+      const SHIPPING_BASE_FEE = 1.5;
+      const SHIPPING_PER_KM = 0.45;
+      const SHIPPING_FALLBACK_FEE = 2.5;
+      const DEFAULT_BRANCH_COORDS = { lat: 13.5286, lng: -89.8117 };
 
       const initialSlugAttr = document.body.dataset.storeSlug ?? 'costa-azul';
       const pathSegments = window.location.pathname.split('/').filter(Boolean);
@@ -377,6 +417,11 @@ const { slug } = Astro.params;
       const cartDispatchSelect = document.getElementById(
         'cart-dispatch-type'
       ) as HTMLSelectElement | null;
+      const shippingBox = document.getElementById('shipping-calculator-box');
+      const detectLocationBtn = document.getElementById('detect-location-btn');
+      const shippingStatusText = document.getElementById('shipping-status-text');
+      const shippingDistanceLabel = document.getElementById('shipping-distance-label');
+      const shippingCostValue = document.getElementById('shipping-cost-value');
       const cartNotesInput = document.getElementById('cart-notes') as HTMLInputElement | null;
       const cartErrorMsg = document.getElementById('cart-error-msg');
 
@@ -386,6 +431,9 @@ const { slug } = Astro.params;
 
       let pendingProductForVariations: StorefrontProduct | null = null;
       let pendingSelections: Record<string, string[]> = {};
+
+      let customerLocation: CustomerGeoLocation | null = null;
+      let isLocatingCustomer = false;
 
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
@@ -514,6 +562,181 @@ const { slug } = Astro.params;
         return branches.find((b) => b.id === selectedBranchId) ?? branches[0];
       }
 
+      function haversineDistanceKm(
+        lat1: number,
+        lon1: number,
+        lat2: number,
+        lon2: number
+      ): number {
+        const toRad = (deg: number) => (deg * Math.PI) / 180;
+        const earthRadiusKm = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return earthRadiusKm * c;
+      }
+
+      function calculateShippingFee(distanceKm: number): number {
+        const raw = SHIPPING_BASE_FEE + distanceKm * SHIPPING_PER_KM;
+        return Math.round(raw * 100) / 100;
+      }
+
+      function getActiveShippingCost(): number {
+        const dispatch = cartDispatchSelect?.value ?? 'Envío';
+        if (dispatch !== 'Envío') return 0;
+        if (customerLocation) return customerLocation.shippingCost;
+        return SHIPPING_FALLBACK_FEE;
+      }
+
+      function computeItemsSubtotal(): number {
+        return Object.values(cartEntries).reduce(
+          (sum, entry) => sum + entry.unitPrice * entry.quantity,
+          0
+        );
+      }
+
+      function computeCartTotal(): number {
+        const subtotal = computeItemsSubtotal();
+        if (subtotal <= 0) return 0;
+        return subtotal + getActiveShippingCost();
+      }
+
+      function updateCartTotalDisplay() {
+        const total = computeCartTotal();
+        if (cartButtonTotal) {
+          cartButtonTotal.textContent = total > 0 ? `$${total.toFixed(2)}` : '$';
+        }
+        if (cartModalTotal) {
+          cartModalTotal.textContent = `$${total.toFixed(2)}`;
+        }
+      }
+
+      function syncShippingUI() {
+        const dispatch = cartDispatchSelect?.value ?? 'Envío';
+        const isDelivery = dispatch === 'Envío';
+
+        if (shippingBox) {
+          shippingBox.classList.toggle('hidden', !isDelivery);
+        }
+
+        if (!isDelivery) {
+          updateCartTotalDisplay();
+          return;
+        }
+
+        if (isLocatingCustomer) {
+          if (shippingStatusText) {
+            shippingStatusText.textContent = 'Obteniendo tu ubicación GPS...';
+          }
+          if (shippingDistanceLabel) {
+            shippingDistanceLabel.textContent = 'Distancia: calculando...';
+          }
+          if (shippingCostValue) {
+            shippingCostValue.textContent = `$${SHIPPING_FALLBACK_FEE.toFixed(2)}`;
+          }
+          updateCartTotalDisplay();
+          return;
+        }
+
+        if (customerLocation) {
+          if (shippingStatusText) {
+            shippingStatusText.textContent = 'Ubicación detectada automáticamente.';
+          }
+          if (shippingDistanceLabel) {
+            shippingDistanceLabel.textContent = `Distancia: ${customerLocation.distanceKm.toFixed(1)} km`;
+          }
+          if (shippingCostValue) {
+            shippingCostValue.textContent = `$${customerLocation.shippingCost.toFixed(2)}`;
+          }
+        } else {
+          if (shippingStatusText) {
+            shippingStatusText.textContent =
+              'Sin GPS activo: se aplica tarifa estimada. Puedes escribir tu dirección abajo.';
+          }
+          if (shippingDistanceLabel) {
+            shippingDistanceLabel.textContent = 'Distancia: estimada';
+          }
+          if (shippingCostValue) {
+            shippingCostValue.textContent = `$${SHIPPING_FALLBACK_FEE.toFixed(2)}`;
+          }
+        }
+
+        updateCartTotalDisplay();
+      }
+
+      function requestCustomerLocation() {
+        if ((cartDispatchSelect?.value ?? 'Envío') !== 'Envío') {
+          syncShippingUI();
+          return;
+        }
+
+        if (!('geolocation' in navigator)) {
+          customerLocation = null;
+          if (shippingStatusText) {
+            shippingStatusText.textContent =
+              'Este navegador no soporta geolocalización; se usará tarifa base.';
+          }
+          syncShippingUI();
+          return;
+        }
+
+        isLocatingCustomer = true;
+        syncShippingUI();
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            isLocatingCustomer = false;
+            const branch = getCurrentBranch();
+            const originLat =
+              typeof branch?.lat === 'number' && !Number.isNaN(branch.lat)
+                ? branch.lat
+                : DEFAULT_BRANCH_COORDS.lat;
+            const originLng =
+              typeof branch?.lng === 'number' && !Number.isNaN(branch.lng)
+                ? branch.lng
+                : DEFAULT_BRANCH_COORDS.lng;
+
+            const distanceKm = haversineDistanceKm(
+              originLat,
+              originLng,
+              position.coords.latitude,
+              position.coords.longitude
+            );
+            const shippingCost = calculateShippingFee(distanceKm);
+
+            customerLocation = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+              distanceKm,
+              shippingCost,
+            };
+
+            syncShippingUI();
+          },
+          () => {
+            isLocatingCustomer = false;
+            customerLocation = null;
+            syncShippingUI();
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      }
+
+      cartDispatchSelect?.addEventListener('change', () => {
+        if (cartDispatchSelect.value === 'Envío') {
+          requestCustomerLocation();
+        } else {
+          syncShippingUI();
+        }
+      });
+
+      detectLocationBtn?.addEventListener('click', () => {
+        requestCustomerLocation();
+      });
+
       function syncBranchUI() {
         const current = getCurrentBranch();
         if (storeBranchLabel) {
@@ -540,7 +763,11 @@ const { slug } = Astro.params;
       branchSelector?.addEventListener('change', () => {
         selectedBranchId = branchSelector.value;
         saveSelectedBranchId(storeSlug, selectedBranchId);
+        customerLocation = null;
         syncBranchUI();
+        if ((cartDispatchSelect?.value ?? 'Envío') === 'Envío') {
+          requestCustomerLocation();
+        }
       });
 
       function renderCategoriesBar() {
@@ -572,23 +799,6 @@ const { slug } = Astro.params;
         return Object.values(cartEntries)
           .filter((entry) => entry.productId === productId)
           .reduce((acc, entry) => acc + entry.quantity, 0);
-      }
-
-      function computeCartTotal(): number {
-        return Object.values(cartEntries).reduce(
-          (sum, entry) => sum + entry.unitPrice * entry.quantity,
-          0
-        );
-      }
-
-      function updateCartTotalDisplay() {
-        const total = computeCartTotal();
-        if (cartButtonTotal) {
-          cartButtonTotal.textContent = total > 0 ? `$${total.toFixed(2)}` : '$';
-        }
-        if (cartModalTotal) {
-          cartModalTotal.textContent = `$${total.toFixed(2)}`;
-        }
       }
 
       function addConfiguredItemToCart(
@@ -780,7 +990,6 @@ const { slug } = Astro.params;
       function buildProductCard(product: StorefrontProduct): HTMLElement {
         const qty = getProductCartQuantity(product.id);
 
-        // Horizontal en móvil (texto a la izquierda, foto cuadrada a la derecha); card vertical en sm+
         const article = document.createElement('article');
         article.className =
           'flex min-w-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0';
@@ -997,6 +1206,10 @@ const { slug } = Astro.params;
       function openCartModal() {
         syncBranchUI();
         renderCartModalItems();
+        syncShippingUI();
+        if ((cartDispatchSelect?.value ?? 'Envío') === 'Envío' && !customerLocation) {
+          requestCustomerLocation();
+        }
         if (cartErrorMsg) {
           cartErrorMsg.textContent = '';
           cartErrorMsg.classList.add('hidden');
@@ -1073,7 +1286,10 @@ const { slug } = Astro.params;
           return;
         }
 
-        const total = computeCartTotal();
+        const subtotal = computeItemsSubtotal();
+        const shippingFee = dispatch === 'Envío' ? getActiveShippingCost() : 0;
+        const total = subtotal + shippingFee;
+
         const lines = selected.map((entry) => {
           const detail =
             entry.selectedLabels.length > 0 ? ` [${entry.selectedLabels.join(', ')}]` : '';
@@ -1082,14 +1298,22 @@ const { slug } = Astro.params;
           ).toFixed(2)})`;
         });
 
+        const mapsPin =
+          dispatch === 'Envío' && customerLocation
+            ? `Ubicación GPS: https://maps.google.com/?q=${customerLocation.lat.toFixed(6)},${customerLocation.lng.toFixed(6)}`
+            : '';
+
         const message = [
           `Hola ${resolvedStoreName} (${branch.name}), quiero realizar este pedido:`,
           ...lines,
+          `Subtotal: $${subtotal.toFixed(2)}`,
+          dispatch === 'Envío' ? `Envío: $${shippingFee.toFixed(2)}` : '',
           `Total: $${total.toFixed(2)}`,
           `Cliente: ${customerName}`,
           `Pago: ${payment}`,
           `Despacho: ${dispatch}`,
           notes ? `Referencia: ${notes}` : '',
+          mapsPin,
         ]
           .filter(Boolean)
           .join('\n');
