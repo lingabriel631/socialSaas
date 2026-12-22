@@ -1,0 +1,484 @@
+---
+import '../../styles/global.css';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel de sucursal · TuTienda.app</title>
+  </head>
+  <body class="min-h-dvh bg-white text-slate-900 antialiased selection:bg-slate-200">
+    <div class="mx-auto w-full max-w-5xl px-6 py-8 sm:px-10 sm:py-10">
+      <!-- Encabezado con navegación subordinada -->
+      <header class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <a
+            id="back-to-business-link"
+            href="/admin"
+            class="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
+          >
+            ← Volver al negocio
+          </a>
+
+          <a
+            href="/"
+            aria-label="Inicio de TuTienda.app"
+            class="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"
+          >
+            TuTienda<span class="text-slate-400">.app</span>
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <p id="branch-store-label" class="text-xs font-bold tracking-wider text-slate-400 uppercase">
+              Sucursal
+            </p>
+            <h1 id="branch-title-heading" class="mt-0.5 text-2xl font-extrabold text-slate-950 sm:text-3xl">
+              Cargando sucursal...
+            </h1>
+            <p id="branch-meta-label" class="mt-1 text-xs font-medium text-slate-500 sm:text-sm"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              id="open-store-link"
+              href="/tienda/costa-azul"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
+            >
+              Ver tienda
+            </a>
+            <button
+              id="copy-branch-link-btn"
+              type="button"
+              class="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
+            >
+              Copiar enlace
+            </button>
+            <button
+              id="share-branch-wa-btn"
+              type="button"
+              class="inline-flex cursor-pointer items-center justify-center rounded-2xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+            >
+              Compartir por WhatsApp
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Estado si no se encuentra la sucursal -->
+      <div
+        id="branch-not-found"
+        class="mt-8 hidden rounded-3xl border border-rose-200 bg-rose-50 px-6 py-10 text-center"
+      >
+        <p class="text-sm font-bold text-rose-800">No se encontró la sucursal solicitada.</p>
+        <a
+          id="not-found-back-link"
+          href="/admin"
+          class="mt-4 inline-flex rounded-2xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+        >
+          Volver al panel principal
+        </a>
+      </div>
+
+      <!-- Contenedor operativo de pedidos de la sucursal -->
+      <main
+        id="branch-orders-main"
+        class="mt-8 rounded-3xl border border-slate-300/80 bg-white px-4 py-6 sm:px-8 sm:py-8"
+      >
+        <div
+          class="grid grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 px-4 text-center text-sm font-normal text-slate-400 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-lg"
+        >
+          <span>#</span>
+          <span>Cliente</span>
+          <span>Estado</span>
+          <span>Pago</span>
+          <span>Total</span>
+          <span>Despacho</span>
+        </div>
+
+        <div id="orders-rows" class="mt-5 space-y-3.5"></div>
+      </main>
+    </div>
+
+    <!-- Modal de detalle y gestión de pedido -->
+    <div
+      id="order-detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="order-detail-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <p id="order-detail-code" class="font-mono text-xs font-bold text-slate-400"></p>
+            <h2 id="order-detail-title" class="mt-0.5 text-lg font-extrabold text-slate-950">
+              Detalle del pedido
+            </h2>
+          </div>
+          <button
+            id="close-order-detail-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-3 text-xs sm:text-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Cliente</span>
+            <span id="order-detail-customer" class="font-bold text-slate-950"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Teléfono del cliente</span>
+            <span id="order-detail-phone" class="font-mono font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <label for="order-detail-status-select" class="text-slate-500">Estado</label>
+            <select
+              id="order-detail-status-select"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-950 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Pendiente">Pendiente</option>
+              <option value="En preparación">En preparación</option>
+              <option value="Listo">Listo</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Método de pago</span>
+            <span id="order-detail-payment" class="font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Despacho</span>
+            <span id="order-detail-dispatch" class="font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-bold text-slate-700">Total</span>
+            <span id="order-detail-total" class="text-base font-extrabold text-slate-950"></span>
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-between gap-3">
+          <button
+            id="delete-order-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            Eliminar pedido
+          </button>
+
+          <button
+            id="save-order-status-btn"
+            type="button"
+            class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+          >
+            Guardar estado
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      interface BranchRecord {
+        id: string;
+        whatsapp: string;
+        name: string;
+        municipality?: string;
+        address?: string;
+      }
+
+      interface OrderRowItem {
+        id: string;
+        branchWhatsapp: string;
+        source: 'whatsapp';
+        customer: string;
+        customerPhone?: string;
+        status: string;
+        payment: string;
+        total: string;
+        dispatch: string;
+      }
+
+      interface StoreConfigData {
+        storeName?: string;
+      }
+
+      const ORDER_STATUSES = ['Pendiente', 'En preparación', 'Listo', 'Entregado'] as const;
+
+      const params = new URLSearchParams(window.location.search);
+      const storeSlug = params.get('tienda')?.trim() || window.localStorage.getItem('saas_active_store_slug') || 'costa-azul';
+      const branchId = params.get('id')?.trim() || '';
+
+      const backToBusinessLink = document.getElementById('back-to-business-link') as HTMLAnchorElement | null;
+      const notFoundBackLink = document.getElementById('not-found-back-link') as HTMLAnchorElement | null;
+      const branchStoreLabel = document.getElementById('branch-store-label');
+      const branchTitleHeading = document.getElementById('branch-title-heading');
+      const branchMetaLabel = document.getElementById('branch-meta-label');
+      const openStoreLink = document.getElementById('open-store-link') as HTMLAnchorElement | null;
+      const copyBranchLinkBtn = document.getElementById('copy-branch-link-btn');
+      const shareBranchWaBtn = document.getElementById('share-branch-wa-btn');
+
+      const branchNotFound = document.getElementById('branch-not-found');
+      const branchOrdersMain = document.getElementById('branch-orders-main');
+      const rowsContainer = document.getElementById('orders-rows');
+
+      const orderDetailModal = document.getElementById('order-detail-modal');
+      const closeOrderDetailBtn = document.getElementById('close-order-detail-btn');
+      const orderDetailCodeEl = document.getElementById('order-detail-code');
+      const orderDetailCustomerEl = document.getElementById('order-detail-customer');
+      const orderDetailPhoneEl = document.getElementById('order-detail-phone');
+      const orderDetailStatusSelect = document.getElementById(
+        'order-detail-status-select'
+      ) as HTMLSelectElement | null;
+      const orderDetailPaymentEl = document.getElementById('order-detail-payment');
+      const orderDetailDispatchEl = document.getElementById('order-detail-dispatch');
+      const orderDetailTotalEl = document.getElementById('order-detail-total');
+      const deleteOrderBtn = document.getElementById('delete-order-btn');
+      const saveOrderStatusBtn = document.getElementById('save-order-status-btn');
+
+      const adminHref = `/admin?tienda=${encodeURIComponent(storeSlug)}`;
+      if (backToBusinessLink) backToBusinessLink.href = adminHref;
+      if (notFoundBackLink) notFoundBackLink.href = adminHref;
+
+      function normalizePhone(raw: string): string {
+        return raw.replace(/[^0-9]/g, '');
+      }
+
+      function readStoreName(): string {
+        try {
+          const raw = window.localStorage.getItem(`saas_store_config_${storeSlug}`);
+          if (raw) {
+            const parsed = JSON.parse(raw) as StoreConfigData;
+            if (parsed?.storeName?.trim()) return parsed.storeName.trim();
+          }
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+        return storeSlug
+          .split('-')
+          .filter(Boolean)
+          .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+          .join(' ');
+      }
+
+      function loadBranches(): BranchRecord[] {
+        try {
+          const raw = window.localStorage.getItem(`saas_branches_${storeSlug}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as BranchRecord[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function loadAllOrders(): OrderRowItem[] {
+        try {
+          const raw = window.localStorage.getItem(`saas_orders_${storeSlug}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as OrderRowItem[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveAllOrders(items: OrderRowItem[]) {
+        try {
+          window.localStorage.setItem(`saas_orders_${storeSlug}`, JSON.stringify(items));
+        } catch {
+          // Ignorar errores de cuota
+        }
+      }
+
+      const storeName = readStoreName();
+      const branches = loadBranches();
+      const activeBranch = branches.find((b) => b.id === branchId);
+      let allOrders: OrderRowItem[] = loadAllOrders();
+      let activeOrderId: string | null = null;
+
+      if (!activeBranch) {
+        branchNotFound?.classList.remove('hidden');
+        branchOrdersMain?.classList.add('hidden');
+        if (branchTitleHeading) branchTitleHeading.textContent = 'Sucursal no encontrada';
+      } else {
+        document.title = `${activeBranch.name} · ${storeName}`;
+        if (branchStoreLabel) branchStoreLabel.textContent = storeName;
+        if (branchTitleHeading) branchTitleHeading.textContent = activeBranch.name;
+        if (branchMetaLabel) {
+          const parts = [activeBranch.municipality, activeBranch.whatsapp].filter(Boolean);
+          branchMetaLabel.textContent = parts.join(' · ');
+        }
+
+        const publicUrl = `${window.location.origin}/tienda/${encodeURIComponent(storeSlug)}?sucursal=${encodeURIComponent(activeBranch.id)}`;
+        if (openStoreLink) openStoreLink.href = publicUrl;
+
+        copyBranchLinkBtn?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(publicUrl);
+            const original = copyBranchLinkBtn.textContent;
+            copyBranchLinkBtn.textContent = 'Enlace copiado';
+            setTimeout(() => {
+              copyBranchLinkBtn.textContent = original;
+            }, 2000);
+          } catch {
+            window.prompt('Copia el enlace de esta sucursal:', publicUrl);
+          }
+        });
+
+        shareBranchWaBtn?.addEventListener('click', () => {
+          const msg = `Hola, te comparto el menú de ${storeName} (${activeBranch.name}) para que hagas tu pedido:\n${publicUrl}`;
+          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        });
+
+        renderOrderRows();
+      }
+
+      function nextOrderStatus(current: string): string {
+        const idx = ORDER_STATUSES.indexOf(current as (typeof ORDER_STATUSES)[number]);
+        if (idx === -1) return ORDER_STATUSES[0];
+        return ORDER_STATUSES[(idx + 1) % ORDER_STATUSES.length];
+      }
+
+      function updateOrderStatus(orderId: string, newStatus: string) {
+        allOrders = allOrders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
+        saveAllOrders(allOrders);
+        renderOrderRows();
+      }
+
+      function deleteOrderById(orderId: string) {
+        allOrders = allOrders.filter((o) => o.id !== orderId);
+        saveAllOrders(allOrders);
+        renderOrderRows();
+      }
+
+      function openOrderDetailModal(order: OrderRowItem, indexNumber: string) {
+        activeOrderId = order.id;
+        if (orderDetailCodeEl) orderDetailCodeEl.textContent = `Pedido #${indexNumber}`;
+        if (orderDetailCustomerEl) orderDetailCustomerEl.textContent = order.customer;
+        if (orderDetailPhoneEl) {
+          orderDetailPhoneEl.textContent = order.customerPhone?.trim() || 'No registrado';
+        }
+        if (orderDetailStatusSelect) {
+          orderDetailStatusSelect.value = ORDER_STATUSES.includes(
+            order.status as (typeof ORDER_STATUSES)[number]
+          )
+            ? order.status
+            : 'Pendiente';
+        }
+        if (orderDetailPaymentEl) orderDetailPaymentEl.textContent = order.payment;
+        if (orderDetailDispatchEl) orderDetailDispatchEl.textContent = order.dispatch;
+        if (orderDetailTotalEl) orderDetailTotalEl.textContent = order.total;
+
+        orderDetailModal?.classList.remove('hidden');
+        orderDetailModal?.classList.add('flex');
+      }
+
+      function closeOrderDetailModal() {
+        activeOrderId = null;
+        orderDetailModal?.classList.add('hidden');
+        orderDetailModal?.classList.remove('flex');
+      }
+
+      closeOrderDetailBtn?.addEventListener('click', closeOrderDetailModal);
+      orderDetailModal?.addEventListener('click', (event) => {
+        if (event.target === orderDetailModal) closeOrderDetailModal();
+      });
+
+      saveOrderStatusBtn?.addEventListener('click', () => {
+        if (!activeOrderId || !orderDetailStatusSelect) return;
+        updateOrderStatus(activeOrderId, orderDetailStatusSelect.value);
+        closeOrderDetailModal();
+      });
+
+      deleteOrderBtn?.addEventListener('click', () => {
+        if (!activeOrderId) return;
+        deleteOrderById(activeOrderId);
+        closeOrderDetailModal();
+      });
+
+      function renderOrderRows() {
+        if (!rowsContainer || !activeBranch) return;
+        rowsContainer.innerHTML = '';
+
+        const branchPhoneDigits = normalizePhone(activeBranch.whatsapp);
+        const branchOrders = allOrders.filter(
+          (order) =>
+            order.source === 'whatsapp' &&
+            branchPhoneDigits !== '' &&
+            normalizePhone(order.branchWhatsapp) === branchPhoneDigits
+        );
+
+        if (branchOrders.length === 0) {
+          const empty = document.createElement('p');
+          empty.className =
+            'rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400 sm:text-sm';
+          empty.textContent = `Aún no hay pedidos para ${activeBranch.name} (${activeBranch.whatsapp}).`;
+          rowsContainer.appendChild(empty);
+          return;
+        }
+
+        branchOrders.forEach((order, index) => {
+          const row = document.createElement('div');
+          row.className =
+            'grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-500 bg-white px-4 py-3 text-center text-xs font-medium text-slate-800 shadow-[0_3px_4px_-2px_rgba(15,23,42,0.25)] transition hover:border-slate-950 sm:min-h-16 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-sm';
+
+          const displayNumber = String(index + 1).padStart(2, '0');
+          row.addEventListener('click', () => openOrderDetailModal(order, displayNumber));
+
+          const numCell = document.createElement('span');
+          numCell.className = 'truncate font-mono text-xs text-slate-500';
+          numCell.textContent = displayNumber;
+
+          const customerCell = document.createElement('span');
+          customerCell.className = 'truncate font-semibold text-slate-950';
+          customerCell.textContent = order.customer;
+
+          const statusBtn = document.createElement('button');
+          statusBtn.type = 'button';
+          statusBtn.title = 'Clic para cambiar estado';
+          statusBtn.className =
+            'mx-auto max-w-full cursor-pointer truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-900 transition hover:bg-slate-200';
+          statusBtn.textContent = order.status;
+          statusBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            updateOrderStatus(order.id, nextOrderStatus(order.status));
+          });
+
+          const paymentCell = document.createElement('span');
+          paymentCell.className = 'truncate';
+          paymentCell.textContent = order.payment;
+
+          const totalCell = document.createElement('span');
+          totalCell.className = 'truncate font-bold text-slate-950';
+          totalCell.textContent = order.total;
+
+          const dispatchCell = document.createElement('span');
+          dispatchCell.className = 'truncate';
+          dispatchCell.textContent = order.dispatch;
+
+          row.appendChild(numCell);
+          row.appendChild(customerCell);
+          row.appendChild(statusBtn);
+          row.appendChild(paymentCell);
+          row.appendChild(totalCell);
+          row.appendChild(dispatchCell);
+
+          rowsContainer.appendChild(row);
+        });
+      }
+    </script>
+  </body>
+</html>
