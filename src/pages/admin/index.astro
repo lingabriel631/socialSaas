@@ -15,7 +15,7 @@ import '../../styles/global.css';
       <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <p class="text-xs font-bold tracking-wider text-slate-400 uppercase">
-            Administración global del negocio
+            Administración del negocio
           </p>
           <h1 id="admin-store-heading" class="mt-0.5 text-2xl font-extrabold text-slate-950 sm:text-3xl">
             Mi Negocio
@@ -23,380 +23,438 @@ import '../../styles/global.css';
           <p id="admin-store-slug-label" class="mt-0.5 font-mono text-xs text-slate-500"></p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <a
-            id="view-public-store-link"
-            href="/tienda/costa-azul"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
-          >
-            Ver tienda
-          </a>
-          <a
-            href="/"
-            aria-label="Inicio de TuTienda.app"
-            class="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"
-          >
-            TuTienda<span class="text-slate-400">.app</span>
-          </a>
-        </div>
+        <a
+          href="/"
+          aria-label="Inicio de TuTienda.app"
+          class="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"
+        >
+          TuTienda<span class="text-slate-400">.app</span>
+        </a>
       </header>
 
-      <!-- Selector de tienda / creación rápida de tienda en localStorage -->
-      <section class="mt-6 flex flex-col gap-3 rounded-3xl border border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-end sm:justify-between">
-        <div class="flex-1">
-          <label for="store-slug-input" class="block text-xs font-bold text-slate-800">
-            Slug de la tienda activa
-          </label>
-          <input
-            id="store-slug-input"
-            type="text"
-            placeholder="Ej. costa-azul"
-            class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none sm:max-w-xs"
-          />
-        </div>
-
+      <!-- Fila de acciones principales + Ver tienda -->
+      <nav aria-label="Acciones principales" class="mt-6 flex flex-wrap items-center gap-2.5">
         <button
-          id="load-store-slug-btn"
+          id="open-branches-modal-btn"
           type="button"
-          class="cursor-pointer rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
-        >
-          Cargar / Cambiar tienda
-        </button>
-      </section>
-
-      <!-- Pestañas principales del panel global -->
-      <nav aria-label="Secciones de administración" class="mt-7 flex flex-wrap gap-2">
-        <button
-          type="button"
-          data-tab="sucursales"
-          class="admin-tab-btn cursor-pointer rounded-2xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition sm:text-sm"
+          class="cursor-pointer rounded-2xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
         >
           Sucursales
         </button>
+
         <button
+          id="open-menu-modal-btn"
           type="button"
-          data-tab="menu"
-          class="admin-tab-btn cursor-pointer rounded-2xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
+          class="cursor-pointer rounded-2xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
         >
-          Menú y productos
+          Menú
         </button>
+
         <button
+          id="open-config-modal-btn"
           type="button"
-          data-tab="configuracion"
-          class="admin-tab-btn cursor-pointer rounded-2xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
+          class="cursor-pointer rounded-2xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
         >
           Configuración
         </button>
+
+        <a
+          id="view-public-store-link"
+          href="/tienda/costa-azul"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm"
+        >
+          Ver tienda
+        </a>
       </nav>
 
-      <!-- TAB 1: SUCURSALES -->
-      <section id="tab-sucursales" class="admin-tab-panel mt-7 space-y-8">
-        <div class="rounded-3xl border border-slate-200 bg-white p-6">
-          <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <h2 id="branch-form-heading" class="text-lg font-extrabold text-slate-950">
-                Nueva sucursal
-              </h2>
-              <p class="text-xs text-slate-500">
-                Configura los datos operativos y abre el panel subordinado de cada sucursal.
-              </p>
-            </div>
+      <!-- Pantalla principal: Sucursales creadas -->
+      <section class="mt-8 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-950">Sucursales creadas</h2>
+          <span id="active-branch-badge" class="text-xs font-semibold text-slate-500"></span>
+        </div>
+
+        <div id="main-branches-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+      </section>
+
+      <!-- Pantalla principal: Pedidos de la sucursal -->
+      <section class="mt-9 rounded-3xl border border-slate-300/80 bg-white px-4 py-6 sm:px-8 sm:py-8">
+        <div class="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-950">Pedidos de la sucursal</h2>
+            <p id="orders-branch-caption" class="text-xs text-slate-500"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="main-order-status-filter" class="text-xs font-bold text-slate-500">
+              Estado:
+            </label>
+            <select
+              id="main-order-status-filter"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Todos">Todos</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En preparación">En preparación</option>
+              <option value="Listo">Listo</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+        </div>
+
+        <div
+          class="mt-5 grid grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 px-4 text-center text-sm font-normal text-slate-400 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-lg"
+        >
+          <span>#</span>
+          <span>Cliente</span>
+          <span>Estado</span>
+          <span>Pago</span>
+          <span>Total</span>
+          <span>Despacho</span>
+        </div>
+
+        <div id="main-orders-rows" class="mt-4 space-y-3.5"></div>
+      </section>
+    </div>
+
+    <!-- MODAL 1: SUCURSALES -->
+    <div
+      id="branches-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="branches-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 id="branches-modal-title" class="text-lg font-extrabold text-slate-950">
+              Gestionar sucursales
+            </h2>
+            <p id="branch-form-heading" class="text-xs text-slate-500">Nueva sucursal</p>
+          </div>
+          <button
+            id="close-branches-modal-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <form id="branch-form" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
+          <div>
+            <label for="branch-name-input" class="block text-xs font-bold text-slate-800">
+              Nombre de la sucursal *
+            </label>
+            <input
+              id="branch-name-input"
+              type="text"
+              required
+              placeholder="Ej. Playa Los Cóbanos"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-whatsapp-input" class="block text-xs font-bold text-slate-800">
+              WhatsApp de la sucursal *
+            </label>
+            <input
+              id="branch-whatsapp-input"
+              type="tel"
+              required
+              placeholder="Ej. +503 7000-0000"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-municipality-input" class="block text-xs font-bold text-slate-800">
+              Municipio / Zona
+            </label>
+            <input
+              id="branch-municipality-input"
+              type="text"
+              placeholder="Ej. Acajutla, Sonsonate"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-address-input" class="block text-xs font-bold text-slate-800">
+              Dirección
+            </label>
+            <input
+              id="branch-address-input"
+              type="text"
+              placeholder="Calle o punto de referencia"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-maps-input" class="block text-xs font-bold text-slate-800">
+              Enlace de Google Maps
+            </label>
+            <input
+              id="branch-maps-input"
+              type="url"
+              placeholder="https://maps.google.com/?q=..."
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-waze-input" class="block text-xs font-bold text-slate-800">
+              Enlace de Waze
+            </label>
+            <input
+              id="branch-waze-input"
+              type="url"
+              placeholder="https://waze.com/ul?..."
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-lat-input" class="block text-xs font-bold text-slate-800">
+              Latitud GPS (opcional)
+            </label>
+            <input
+              id="branch-lat-input"
+              type="number"
+              step="any"
+              placeholder="13.5286"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="branch-lng-input" class="block text-xs font-bold text-slate-800">
+              Longitud GPS (opcional)
+            </label>
+            <input
+              id="branch-lng-input"
+              type="number"
+              step="any"
+              placeholder="-89.8117"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="branch-facade-input" class="block text-xs font-bold text-slate-800">
+              Foto de fachada (opcional)
+            </label>
+            <input
+              id="branch-facade-input"
+              type="file"
+              accept="image/*"
+              class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-slate-800 hover:file:border-slate-950"
+            />
+          </div>
+
+          <p
+            id="branch-form-error"
+            role="alert"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 sm:col-span-2"
+          ></p>
+
+          <div class="flex items-center gap-2 sm:col-span-2">
+            <button
+              id="branch-submit-btn"
+              type="submit"
+              class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+            >
+              Guardar sucursal
+            </button>
             <button
               id="cancel-branch-edit-btn"
               type="button"
-              class="hidden cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-slate-950"
+              class="hidden cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-slate-950"
             >
               Cancelar edición
             </button>
           </div>
+        </form>
+      </div>
+    </div>
 
-          <form id="branch-form" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
-            <div>
-              <label for="branch-name-input" class="block text-xs font-bold text-slate-800">
-                Nombre de la sucursal *
-              </label>
-              <input
-                id="branch-name-input"
-                type="text"
-                required
-                placeholder="Ej. Playa Los Cóbanos"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-whatsapp-input" class="block text-xs font-bold text-slate-800">
-                WhatsApp de la sucursal *
-              </label>
-              <input
-                id="branch-whatsapp-input"
-                type="tel"
-                required
-                placeholder="Ej. +503 7000-0000"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-municipality-input" class="block text-xs font-bold text-slate-800">
-                Municipio / Zona
-              </label>
-              <input
-                id="branch-municipality-input"
-                type="text"
-                placeholder="Ej. Acajutla, Sonsonate"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-address-input" class="block text-xs font-bold text-slate-800">
-                Dirección
-              </label>
-              <input
-                id="branch-address-input"
-                type="text"
-                placeholder="Calle o punto de referencia"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-maps-input" class="block text-xs font-bold text-slate-800">
-                Enlace de Google Maps
-              </label>
-              <input
-                id="branch-maps-input"
-                type="url"
-                placeholder="https://maps.google.com/?q=..."
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-waze-input" class="block text-xs font-bold text-slate-800">
-                Enlace de Waze
-              </label>
-              <input
-                id="branch-waze-input"
-                type="url"
-                placeholder="https://waze.com/ul?..."
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-lat-input" class="block text-xs font-bold text-slate-800">
-                Latitud GPS (opcional)
-              </label>
-              <input
-                id="branch-lat-input"
-                type="number"
-                step="any"
-                placeholder="13.5286"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="branch-lng-input" class="block text-xs font-bold text-slate-800">
-                Longitud GPS (opcional)
-              </label>
-              <input
-                id="branch-lng-input"
-                type="number"
-                step="any"
-                placeholder="-89.8117"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="branch-facade-input" class="block text-xs font-bold text-slate-800">
-                Foto de fachada (opcional)
-              </label>
-              <input
-                id="branch-facade-input"
-                type="file"
-                accept="image/*"
-                class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-slate-800 hover:file:border-slate-950"
-              />
-            </div>
-
-            <p
-              id="branch-form-error"
-              role="alert"
-              class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 sm:col-span-2"
-            ></p>
-
-            <div class="sm:col-span-2">
-              <button
-                id="branch-submit-btn"
-                type="submit"
-                class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
-              >
-                Guardar sucursal
-              </button>
-            </div>
-          </form>
+    <!-- MODAL 2: MENÚ -->
+    <div
+      id="menu-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="menu-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 id="menu-modal-title" class="text-lg font-extrabold text-slate-950">
+              Menú y productos
+            </h2>
+            <p id="product-form-heading" class="text-xs text-slate-500">Nuevo producto</p>
+          </div>
+          <button
+            id="close-menu-modal-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
         </div>
 
-        <div class="space-y-3">
-          <h3 class="text-base font-extrabold text-slate-950">Sucursales registradas</h3>
-          <div id="branches-list" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
-        </div>
-      </section>
+        <form id="product-form" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
+          <div>
+            <label for="product-name-input" class="block text-xs font-bold text-slate-800">
+              Nombre del producto *
+            </label>
+            <input
+              id="product-name-input"
+              type="text"
+              required
+              placeholder="Ej. Ceviche mixto"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
 
-      <!-- TAB 2: MENÚ Y PRODUCTOS -->
-      <section id="tab-menu" class="admin-tab-panel mt-7 hidden space-y-8">
-        <div class="rounded-3xl border border-slate-200 bg-white p-6">
-          <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <h2 id="product-form-heading" class="text-lg font-extrabold text-slate-950">
-                Nuevo producto del menú
-              </h2>
-              <p class="text-xs text-slate-500">
-                Define precio base, categoría, foto cuadrada y variaciones opcionales.
-              </p>
-            </div>
+          <div>
+            <label for="product-price-input" class="block text-xs font-bold text-slate-800">
+              Precio base ($) *
+            </label>
+            <input
+              id="product-price-input"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              placeholder="8.50"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="product-category-input" class="block text-xs font-bold text-slate-800">
+              Categoría *
+            </label>
+            <input
+              id="product-category-input"
+              type="text"
+              required
+              placeholder="Ej. Mariscos, Bebidas"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="product-photo-input" class="block text-xs font-bold text-slate-800">
+              Foto del producto (opcional)
+            </label>
+            <input
+              id="product-photo-input"
+              type="file"
+              accept="image/*"
+              class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-slate-800 hover:file:border-slate-950"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="product-desc-input" class="block text-xs font-bold text-slate-800">
+              Descripción
+            </label>
+            <input
+              id="product-desc-input"
+              type="text"
+              placeholder="Ingredientes o presentación"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="product-variations-input" class="block text-xs font-bold text-slate-800">
+              Variación simple (opcional: Grupo | op1:+0.00, op2:+1.50)
+            </label>
+            <input
+              id="product-variations-input"
+              type="text"
+              placeholder="Ej. Tamaño | Mediano:+0.00, Familiar:+4.00"
+              class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+              <input
+                id="product-promo-checkbox"
+                type="checkbox"
+                class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+              />
+              Mostrar también en Promociones
+            </label>
+          </div>
+
+          <p
+            id="product-form-error"
+            role="alert"
+            class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 sm:col-span-2"
+          ></p>
+
+          <div class="flex items-center gap-2 sm:col-span-2">
+            <button
+              id="product-submit-btn"
+              type="submit"
+              class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+            >
+              Guardar producto
+            </button>
             <button
               id="cancel-product-edit-btn"
               type="button"
-              class="hidden cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-slate-950"
+              class="hidden cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-slate-950"
             >
               Cancelar edición
             </button>
           </div>
+        </form>
 
-          <form id="product-form" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
-            <div>
-              <label for="product-name-input" class="block text-xs font-bold text-slate-800">
-                Nombre del producto *
-              </label>
-              <input
-                id="product-name-input"
-                type="text"
-                required
-                placeholder="Ej. Ceviche mixto"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
+        <div class="mt-6 border-t border-slate-200 pt-5">
+          <h3 class="text-sm font-extrabold text-slate-950">Productos registrados</h3>
+          <div id="modal-products-list" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+        </div>
+      </div>
+    </div>
 
-            <div>
-              <label for="product-price-input" class="block text-xs font-bold text-slate-800">
-                Precio base ($) *
-              </label>
-              <input
-                id="product-price-input"
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                placeholder="8.50"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="product-category-input" class="block text-xs font-bold text-slate-800">
-                Categoría *
-              </label>
-              <input
-                id="product-category-input"
-                type="text"
-                required
-                placeholder="Ej. Mariscos, Bebidas, Combos"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="product-photo-input" class="block text-xs font-bold text-slate-800">
-                Foto del producto (opcional)
-              </label>
-              <input
-                id="product-photo-input"
-                type="file"
-                accept="image/*"
-                class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-slate-800 hover:file:border-slate-950"
-              />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="product-desc-input" class="block text-xs font-bold text-slate-800">
-                Descripción
-              </label>
-              <input
-                id="product-desc-input"
-                type="text"
-                placeholder="Ingredientes, porción o detalle breve"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="product-variations-input" class="block text-xs font-bold text-slate-800">
-                Variación simple (opcional: Grupo | op1:+0.00, op2:+1.50)
-              </label>
-              <input
-                id="product-variations-input"
-                type="text"
-                placeholder="Ej. Tamaño | Mediano:+0.00, Familiar:+4.00"
-                class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
-              />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
-                <input
-                  id="product-promo-checkbox"
-                  type="checkbox"
-                  class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                />
-                Mostrar también en la sección de Promociones
-              </label>
-            </div>
-
-            <p
-              id="product-form-error"
-              role="alert"
-              class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 sm:col-span-2"
-            ></p>
-
-            <div class="sm:col-span-2">
-              <button
-                id="product-submit-btn"
-                type="submit"
-                class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
-              >
-                Guardar producto
-              </button>
-            </div>
-          </form>
+    <!-- MODAL 3: CONFIGURACIÓN -->
+    <div
+      id="config-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="config-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <h2 id="config-modal-title" class="text-lg font-extrabold text-slate-950">
+            Configuración del negocio
+          </h2>
+          <button
+            id="close-config-modal-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
         </div>
 
-        <div class="space-y-3">
-          <h3 class="text-base font-extrabold text-slate-950">Productos en el menú</h3>
-          <div id="products-list" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
-        </div>
-      </section>
-
-      <!-- TAB 3: CONFIGURACIÓN DEL NEGOCIO -->
-      <section id="tab-configuracion" class="admin-tab-panel mt-7 hidden">
-        <form id="config-form" class="space-y-6 rounded-3xl border border-slate-200 bg-white p-6" novalidate>
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-950">Configuración global</h2>
-            <p class="text-xs text-slate-500">
-              Identidad, métodos de pago y cálculo de envío para la tienda.
-            </p>
-          </div>
-
+        <form id="config-form" class="mt-5 space-y-5" novalidate>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label for="cfg-store-name-input" class="block text-xs font-bold text-slate-800">
-                Nombre público del negocio *
+                Nombre del negocio *
               </label>
               <input
                 id="cfg-store-name-input"
@@ -409,7 +467,7 @@ import '../../styles/global.css';
 
             <div>
               <label for="cfg-logo-input" class="block text-xs font-bold text-slate-800">
-                Logo del negocio (opcional)
+                Logo (opcional)
               </label>
               <input
                 id="cfg-logo-input"
@@ -420,12 +478,12 @@ import '../../styles/global.css';
             </div>
           </div>
 
-          <div class="border-t border-slate-100 pt-5">
-            <h3 class="text-sm font-extrabold text-slate-950">Métodos de pago habilitados</h3>
-            <div class="mt-3 flex flex-wrap gap-5 text-xs font-bold text-slate-800">
+          <div class="border-t border-slate-100 pt-4">
+            <h3 class="text-xs font-extrabold text-slate-950">Métodos de pago</h3>
+            <div class="mt-2.5 flex flex-wrap gap-4 text-xs font-bold text-slate-800">
               <label class="inline-flex cursor-pointer items-center gap-2">
                 <input id="pay-transfer-cb" type="checkbox" checked class="h-4 w-4 rounded border-slate-300" />
-                Transferencia bancaria
+                Transferencia
               </label>
               <label class="inline-flex cursor-pointer items-center gap-2">
                 <input id="pay-link-cb" type="checkbox" checked class="h-4 w-4 rounded border-slate-300" />
@@ -433,17 +491,17 @@ import '../../styles/global.css';
               </label>
               <label class="inline-flex cursor-pointer items-center gap-2">
                 <input id="pay-cod-cb" type="checkbox" checked class="h-4 w-4 rounded border-slate-300" />
-                Pago contra entrega
+                Contra entrega
               </label>
             </div>
           </div>
 
-          <div class="border-t border-slate-100 pt-5">
-            <h3 class="text-sm font-extrabold text-slate-950">Tarifas de envío ($)</h3>
-            <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="border-t border-slate-100 pt-4">
+            <h3 class="text-xs font-extrabold text-slate-950">Tarifas de envío ($)</h3>
+            <div class="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label for="ship-base-input" class="block text-xs font-bold text-slate-700">
-                  Tarifa base ($)
+                  Base ($)
                 </label>
                 <input
                   id="ship-base-input"
@@ -451,13 +509,13 @@ import '../../styles/global.css';
                   min="0"
                   step="0.01"
                   value="1.50"
-                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label for="ship-per-km-input" class="block text-xs font-bold text-slate-700">
-                  Costo por km ($)
+                  Por km ($)
                 </label>
                 <input
                   id="ship-per-km-input"
@@ -465,13 +523,13 @@ import '../../styles/global.css';
                   min="0"
                   step="0.01"
                   value="0.45"
-                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label for="ship-fallback-input" class="block text-xs font-bold text-slate-700">
-                  Tarifa sin GPS ($)
+                  Sin GPS ($)
                 </label>
                 <input
                   id="ship-fallback-input"
@@ -479,18 +537,11 @@ import '../../styles/global.css';
                   min="0"
                   step="0.01"
                   value="2.50"
-                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
+                  class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none"
                 />
               </div>
             </div>
           </div>
-
-          <p
-            id="config-saved-msg"
-            class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800"
-          >
-            Configuración guardada en localStorage.
-          </p>
 
           <button
             type="submit"
@@ -499,7 +550,92 @@ import '../../styles/global.css';
             Guardar configuración
           </button>
         </form>
-      </section>
+      </div>
+    </div>
+
+    <!-- MODAL DETALLE DE PEDIDO -->
+    <div
+      id="order-detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="order-detail-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+    >
+      <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <p id="order-detail-code" class="font-mono text-xs font-bold text-slate-400"></p>
+            <h2 id="order-detail-title" class="mt-0.5 text-lg font-extrabold text-slate-950">
+              Detalle del pedido
+            </h2>
+          </div>
+          <button
+            id="close-order-detail-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-3 text-xs sm:text-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Cliente</span>
+            <span id="order-detail-customer" class="font-bold text-slate-950"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Teléfono del cliente</span>
+            <span id="order-detail-phone" class="font-mono font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <label for="order-detail-status-select" class="text-slate-500">Estado</label>
+            <select
+              id="order-detail-status-select"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-950 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Pendiente">Pendiente</option>
+              <option value="En preparación">En preparación</option>
+              <option value="Listo">Listo</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Pago</span>
+            <span id="order-detail-payment" class="font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-slate-500">Despacho</span>
+            <span id="order-detail-dispatch" class="font-bold text-slate-900"></span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-bold text-slate-700">Total</span>
+            <span id="order-detail-total" class="text-base font-extrabold text-slate-950"></span>
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-between gap-3">
+          <button
+            id="delete-order-btn"
+            type="button"
+            class="cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            Eliminar
+          </button>
+
+          <button
+            id="save-order-status-btn"
+            type="button"
+            class="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+          >
+            Guardar estado
+          </button>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -555,11 +691,24 @@ import '../../styles/global.css';
         };
       }
 
+      interface OrderRowItem {
+        id: string;
+        branchWhatsapp: string;
+        source: 'whatsapp';
+        customer: string;
+        customerPhone?: string;
+        status: string;
+        payment: string;
+        total: string;
+        dispatch: string;
+      }
+
       const ACTIVE_STORE_KEY = 'saas_active_store_slug';
       const STORES_KEY = 'saas_custom_stores_v1';
+      const ORDER_STATUSES = ['Pendiente', 'En preparación', 'Listo', 'Entregado'] as const;
 
       const params = new URLSearchParams(window.location.search);
-      let activeSlug =
+      const activeSlug =
         params.get('tienda')?.trim() ||
         window.localStorage.getItem(ACTIVE_STORE_KEY) ||
         'costa-azul';
@@ -569,13 +718,29 @@ import '../../styles/global.css';
       const viewPublicStoreLink = document.getElementById(
         'view-public-store-link'
       ) as HTMLAnchorElement | null;
-      const storeSlugInput = document.getElementById('store-slug-input') as HTMLInputElement | null;
-      const loadStoreSlugBtn = document.getElementById('load-store-slug-btn');
 
-      const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.admin-tab-btn'));
-      const tabPanels = Array.from(document.querySelectorAll<HTMLElement>('.admin-tab-panel'));
+      const openBranchesModalBtn = document.getElementById('open-branches-modal-btn');
+      const openMenuModalBtn = document.getElementById('open-menu-modal-btn');
+      const openConfigModalBtn = document.getElementById('open-config-modal-btn');
 
-      // Sucursales refs
+      const branchesModal = document.getElementById('branches-modal');
+      const closeBranchesModalBtn = document.getElementById('close-branches-modal-btn');
+
+      const menuModal = document.getElementById('menu-modal');
+      const closeMenuModalBtn = document.getElementById('close-menu-modal-btn');
+
+      const configModal = document.getElementById('config-modal');
+      const closeConfigModalBtn = document.getElementById('close-config-modal-btn');
+
+      const mainBranchesGrid = document.getElementById('main-branches-grid');
+      const activeBranchBadge = document.getElementById('active-branch-badge');
+      const ordersBranchCaption = document.getElementById('orders-branch-caption');
+      const mainOrderStatusFilter = document.getElementById(
+        'main-order-status-filter'
+      ) as HTMLSelectElement | null;
+      const mainOrdersRows = document.getElementById('main-orders-rows');
+
+      // Sucursales form refs
       const branchForm = document.getElementById('branch-form') as HTMLFormElement | null;
       const branchFormHeading = document.getElementById('branch-form-heading');
       const cancelBranchEditBtn = document.getElementById('cancel-branch-edit-btn');
@@ -598,9 +763,8 @@ import '../../styles/global.css';
         'branch-facade-input'
       ) as HTMLInputElement | null;
       const branchFormError = document.getElementById('branch-form-error');
-      const branchesListEl = document.getElementById('branches-list');
 
-      // Menú refs
+      // Menú form refs
       const productForm = document.getElementById('product-form') as HTMLFormElement | null;
       const productFormHeading = document.getElementById('product-form-heading');
       const cancelProductEditBtn = document.getElementById('cancel-product-edit-btn');
@@ -627,7 +791,7 @@ import '../../styles/global.css';
         'product-promo-checkbox'
       ) as HTMLInputElement | null;
       const productFormError = document.getElementById('product-form-error');
-      const productsListEl = document.getElementById('products-list');
+      const modalProductsList = document.getElementById('modal-products-list');
 
       // Configuración refs
       const configForm = document.getElementById('config-form') as HTMLFormElement | null;
@@ -643,11 +807,31 @@ import '../../styles/global.css';
       const shipFallbackInput = document.getElementById(
         'ship-fallback-input'
       ) as HTMLInputElement | null;
-      const configSavedMsg = document.getElementById('config-saved-msg');
+
+      // Modal pedido refs
+      const orderDetailModal = document.getElementById('order-detail-modal');
+      const closeOrderDetailBtn = document.getElementById('close-order-detail-btn');
+      const orderDetailCodeEl = document.getElementById('order-detail-code');
+      const orderDetailCustomerEl = document.getElementById('order-detail-customer');
+      const orderDetailPhoneEl = document.getElementById('order-detail-phone');
+      const orderDetailStatusSelect = document.getElementById(
+        'order-detail-status-select'
+      ) as HTMLSelectElement | null;
+      const orderDetailPaymentEl = document.getElementById('order-detail-payment');
+      const orderDetailDispatchEl = document.getElementById('order-detail-dispatch');
+      const orderDetailTotalEl = document.getElementById('order-detail-total');
+      const deleteOrderBtn = document.getElementById('delete-order-btn');
+      const saveOrderStatusBtn = document.getElementById('save-order-status-btn');
 
       let editingBranchId: string | null = null;
       let editingProductId: string | null = null;
       let currentLogoDataUrl = '';
+      let activeOrderId: string | null = null;
+      let selectedStatusFilter = 'Todos';
+
+      function normalizePhone(raw: string): string {
+        return raw.replace(/[^0-9]/g, '');
+      }
 
       function slugify(text: string): string {
         return (
@@ -680,6 +864,12 @@ import '../../styles/global.css';
         });
       }
 
+      function toggleModal(modal: HTMLElement | null, open: boolean) {
+        if (!modal) return;
+        modal.classList.toggle('hidden', !open);
+        modal.classList.toggle('flex', open);
+      }
+
       function getConfig(): StoreConfigData {
         try {
           const raw = window.localStorage.getItem(`saas_store_config_${activeSlug}`);
@@ -703,7 +893,6 @@ import '../../styles/global.css';
         } catch {
           // Ignorar errores de lectura
         }
-
         return {
           storeName: titleFromSlug(activeSlug),
           logoDataUrl: '',
@@ -716,7 +905,9 @@ import '../../styles/global.css';
         window.localStorage.setItem(`saas_store_config_${activeSlug}`, JSON.stringify(data));
         try {
           const raw = window.localStorage.getItem(STORES_KEY);
-          const list = raw ? (JSON.parse(raw) as Array<{ slug?: string; name?: string; logoDataUrl?: string }>) : [];
+          const list = raw
+            ? (JSON.parse(raw) as Array<{ slug?: string; name?: string; logoDataUrl?: string }>)
+            : [];
           const arr = Array.isArray(list) ? list : [];
           const idx = arr.findIndex((s) => s.slug === activeSlug);
           const entry = { slug: activeSlug, name: data.storeName, logoDataUrl: data.logoDataUrl };
@@ -751,6 +942,12 @@ import '../../styles/global.css';
         window.localStorage.setItem(`saas_selected_branch_${activeSlug}`, id);
       }
 
+      function getActiveBranch(): BranchRecord | undefined {
+        const branches = getBranches();
+        const selectedId = getSelectedBranchId();
+        return branches.find((b) => b.id === selectedId) ?? branches[0];
+      }
+
       function getProducts(): StorefrontProduct[] {
         try {
           const raw = window.localStorage.getItem(`saas_menu_products_${activeSlug}`);
@@ -764,6 +961,21 @@ import '../../styles/global.css';
 
       function saveProducts(items: StorefrontProduct[]) {
         window.localStorage.setItem(`saas_menu_products_${activeSlug}`, JSON.stringify(items));
+      }
+
+      function getOrders(): OrderRowItem[] {
+        try {
+          const raw = window.localStorage.getItem(`saas_orders_${activeSlug}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? (parsed as OrderRowItem[]) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveOrders(items: OrderRowItem[]) {
+        window.localStorage.setItem(`saas_orders_${activeSlug}`, JSON.stringify(items));
       }
 
       function parseSimpleVariation(raw: string): ProductVariationGroup[] {
@@ -789,14 +1001,7 @@ import '../../styles/global.css';
           .filter((o): o is ProductVariationOption => o !== null);
 
         if (options.length === 0) return [];
-        return [
-          {
-            id: `grp-${slugify(groupName)}`,
-            name: groupName,
-            type: 'single',
-            options,
-          },
-        ];
+        return [{ id: `grp-${slugify(groupName)}`, name: groupName, type: 'single', options }];
       }
 
       function formatVariationSummary(groups?: ProductVariationGroup[]): string {
@@ -808,25 +1013,36 @@ import '../../styles/global.css';
         return `${first.name} | ${optsText}`;
       }
 
-      function switchTab(tabName: string) {
-        tabButtons.forEach((btn) => {
-          const isActive = btn.dataset.tab === tabName;
-          btn.className = isActive
-            ? 'admin-tab-btn cursor-pointer rounded-2xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition sm:text-sm'
-            : 'admin-tab-btn cursor-pointer rounded-2xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-950 sm:text-sm';
-        });
-
-        tabPanels.forEach((panel) => {
-          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
-        });
-      }
-
-      tabButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (btn.dataset.tab) switchTab(btn.dataset.tab);
-        });
+      // Abrir / cerrar modales principales
+      openBranchesModalBtn?.addEventListener('click', () => {
+        resetBranchForm();
+        toggleModal(branchesModal, true);
+      });
+      closeBranchesModalBtn?.addEventListener('click', () => toggleModal(branchesModal, false));
+      branchesModal?.addEventListener('click', (e) => {
+        if (e.target === branchesModal) toggleModal(branchesModal, false);
       });
 
+      openMenuModalBtn?.addEventListener('click', () => {
+        resetProductForm();
+        renderModalProducts();
+        toggleModal(menuModal, true);
+      });
+      closeMenuModalBtn?.addEventListener('click', () => toggleModal(menuModal, false));
+      menuModal?.addEventListener('click', (e) => {
+        if (e.target === menuModal) toggleModal(menuModal, false);
+      });
+
+      openConfigModalBtn?.addEventListener('click', () => {
+        hydrateConfigForm();
+        toggleModal(configModal, true);
+      });
+      closeConfigModalBtn?.addEventListener('click', () => toggleModal(configModal, false));
+      configModal?.addEventListener('click', (e) => {
+        if (e.target === configModal) toggleModal(configModal, false);
+      });
+
+      // Sucursales
       function resetBranchForm() {
         editingBranchId = null;
         branchForm?.reset();
@@ -844,7 +1060,6 @@ import '../../styles/global.css';
 
         const name = branchNameInput?.value.trim() ?? '';
         const whatsapp = branchWhatsappInput?.value.trim() ?? '';
-
         if (!name || !whatsapp) {
           if (branchFormError) {
             branchFormError.textContent = 'Completa el nombre y el WhatsApp de la sucursal.';
@@ -853,11 +1068,10 @@ import '../../styles/global.css';
           return;
         }
 
-        const existingList = getBranches();
+        const existing = getBranches();
         const currentEditing = editingBranchId
-          ? existingList.find((b) => b.id === editingBranchId)
+          ? existing.find((b) => b.id === editingBranchId)
           : undefined;
-
         const uploadedPhoto = await readFileAsDataUrl(branchFacadeInput?.files?.[0]);
         const latVal = Number(branchLatInput?.value);
         const lngVal = Number(branchLngInput?.value);
@@ -876,37 +1090,43 @@ import '../../styles/global.css';
         };
 
         const nextList = editingBranchId
-          ? existingList.map((b) => (b.id === editingBranchId ? record : b))
-          : [record, ...existingList];
+          ? existing.map((b) => (b.id === editingBranchId ? record : b))
+          : [record, ...existing];
 
         saveBranches(nextList);
-        if (!getSelectedBranchId()) {
-          setSelectedBranchId(record.id);
-        }
+        if (!getSelectedBranchId()) setSelectedBranchId(record.id);
 
         resetBranchForm();
-        renderBranches();
+        toggleModal(branchesModal, false);
+        renderMainBranches();
+        renderOrders();
       });
 
-      function renderBranches() {
-        if (!branchesListEl) return;
-        branchesListEl.innerHTML = '';
+      function renderMainBranches() {
+        if (!mainBranchesGrid) return;
+        mainBranchesGrid.innerHTML = '';
 
         const branches = getBranches();
-        const selectedId = getSelectedBranchId();
+        const activeBranch = getActiveBranch();
+
+        if (activeBranchBadge) {
+          activeBranchBadge.textContent = activeBranch
+            ? `Sucursal activa: ${activeBranch.name}`
+            : 'Sin sucursal activa';
+        }
 
         if (branches.length === 0) {
           const empty = document.createElement('p');
           empty.className =
-            'col-span-full rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-xs text-slate-500 sm:text-sm';
-          empty.textContent = 'Aún no has creado sucursales para este negocio.';
-          branchesListEl.appendChild(empty);
+            'col-span-full rounded-2xl border border-dashed border-slate-300 px-4 py-7 text-center text-xs text-slate-500 sm:text-sm';
+          empty.textContent = 'Aún no hay sucursales creadas. Usa el botón "Sucursales" para agregar una.';
+          mainBranchesGrid.appendChild(empty);
           return;
         }
 
         branches.forEach((branch) => {
+          const isSelected = activeBranch?.id === branch.id;
           const card = document.createElement('article');
-          const isSelected = branch.id === selectedId;
           card.className = isSelected
             ? 'flex flex-col justify-between gap-4 rounded-3xl border-2 border-slate-950 bg-white p-5 shadow-xs'
             : 'flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5';
@@ -917,7 +1137,7 @@ import '../../styles/global.css';
           const info = document.createElement('div');
           info.className = 'min-w-0';
 
-          const title = document.createElement('h4');
+          const title = document.createElement('h3');
           title.className = 'truncate text-base font-extrabold text-slate-950';
           title.textContent = branch.name;
 
@@ -945,17 +1165,18 @@ import '../../styles/global.css';
           }
 
           const actions = document.createElement('div');
-          actions.className = 'grid grid-cols-2 gap-2 pt-2 border-t border-slate-100';
+          actions.className = 'grid grid-cols-2 gap-2 border-t border-slate-100 pt-3';
 
           const selectBtn = document.createElement('button');
           selectBtn.type = 'button';
           selectBtn.className = isSelected
             ? 'cursor-pointer rounded-xl bg-slate-200 px-3 py-2 text-xs font-bold text-slate-900'
             : 'cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-slate-950';
-          selectBtn.textContent = isSelected ? 'Activa en tienda' : 'Elegir en tienda';
+          selectBtn.textContent = isSelected ? 'Seleccionada' : 'Ver pedidos aquí';
           selectBtn.addEventListener('click', () => {
             setSelectedBranchId(branch.id);
-            renderBranches();
+            renderMainBranches();
+            renderOrders();
           });
 
           const editBtn = document.createElement('button');
@@ -979,7 +1200,7 @@ import '../../styles/global.css';
             if (branchFormHeading) branchFormHeading.textContent = `Editando: ${branch.name}`;
             if (branchSubmitBtn) branchSubmitBtn.textContent = 'Actualizar sucursal';
             cancelBranchEditBtn?.classList.remove('hidden');
-            branchForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            toggleModal(branchesModal, true);
           });
 
           const subPanelLink = document.createElement('a');
@@ -994,14 +1215,15 @@ import '../../styles/global.css';
 
           card.appendChild(top);
           card.appendChild(actions);
-          branchesListEl.appendChild(card);
+          mainBranchesGrid.appendChild(card);
         });
       }
 
+      // Menú en modal
       function resetProductForm() {
         editingProductId = null;
         productForm?.reset();
-        if (productFormHeading) productFormHeading.textContent = 'Nuevo producto del menú';
+        if (productFormHeading) productFormHeading.textContent = 'Nuevo producto';
         if (productSubmitBtn) productSubmitBtn.textContent = 'Guardar producto';
         cancelProductEditBtn?.classList.add('hidden');
         productFormError?.classList.add('hidden');
@@ -1019,17 +1241,16 @@ import '../../styles/global.css';
 
         if (!name || !category || Number.isNaN(price) || price < 0) {
           if (productFormError) {
-            productFormError.textContent = 'Completa nombre, categoría y un precio válido.';
+            productFormError.textContent = 'Completa nombre, categoría y precio válido.';
             productFormError.classList.remove('hidden');
           }
           return;
         }
 
-        const existingList = getProducts();
+        const existing = getProducts();
         const currentEditing = editingProductId
-          ? existingList.find((p) => p.id === editingProductId)
+          ? existing.find((p) => p.id === editingProductId)
           : undefined;
-
         const uploadedPhoto = await readFileAsDataUrl(productPhotoInput?.files?.[0]);
 
         const record: StorefrontProduct = {
@@ -1044,71 +1265,53 @@ import '../../styles/global.css';
         };
 
         const nextList = editingProductId
-          ? existingList.map((p) => (p.id === editingProductId ? record : p))
-          : [record, ...existingList];
+          ? existing.map((p) => (p.id === editingProductId ? record : p))
+          : [record, ...existing];
 
         saveProducts(nextList);
         resetProductForm();
-        renderProducts();
+        renderModalProducts();
       });
 
-      function renderProducts() {
-        if (!productsListEl) return;
-        productsListEl.innerHTML = '';
+      function renderModalProducts() {
+        if (!modalProductsList) return;
+        modalProductsList.innerHTML = '';
 
         const products = getProducts();
         if (products.length === 0) {
           const empty = document.createElement('p');
-          empty.className =
-            'col-span-full rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-xs text-slate-500 sm:text-sm';
-          empty.textContent = 'Aún no hay productos registrados en el menú.';
-          productsListEl.appendChild(empty);
+          empty.className = 'col-span-full text-xs text-slate-400';
+          empty.textContent = 'Sin productos registrados.';
+          modalProductsList.appendChild(empty);
           return;
         }
 
         products.forEach((prod) => {
-          const card = document.createElement('article');
-          card.className =
-            'flex flex-col justify-between gap-3 rounded-3xl border border-slate-200 bg-white p-4';
+          const item = document.createElement('div');
+          item.className =
+            'flex items-center justify-between gap-2 rounded-2xl border border-slate-200 p-3';
 
-          const top = document.createElement('div');
-          top.className = 'flex items-start gap-3';
+          const left = document.createElement('div');
+          left.className = 'min-w-0';
 
-          if (prod.photoDataUrl) {
-            const img = document.createElement('img');
-            img.src = prod.photoDataUrl;
-            img.alt = prod.name;
-            img.className = 'h-16 w-16 shrink-0 rounded-2xl object-cover';
-            top.appendChild(img);
-          }
+          const pName = document.createElement('p');
+          pName.className = 'truncate text-xs font-extrabold text-slate-950';
+          pName.textContent = prod.name;
 
-          const body = document.createElement('div');
-          body.className = 'min-w-0 flex-1';
+          const pMeta = document.createElement('p');
+          pMeta.className = 'text-[11px] font-semibold text-slate-600';
+          pMeta.textContent = `$${prod.price.toFixed(2)} · ${prod.category}`;
 
-          const title = document.createElement('h4');
-          title.className = 'truncate text-sm font-extrabold text-slate-950';
-          title.textContent = prod.name;
+          left.appendChild(pName);
+          left.appendChild(pMeta);
 
-          const meta = document.createElement('p');
-          meta.className = 'mt-0.5 text-xs font-bold text-slate-800';
-          meta.textContent = `$${prod.price.toFixed(2)} · ${prod.category}${prod.isPromo ? ' · Promo' : ''}`;
-
-          const desc = document.createElement('p');
-          desc.className = 'mt-0.5 line-clamp-2 text-xs text-slate-500';
-          desc.textContent = prod.description || 'Sin descripción';
-
-          body.appendChild(title);
-          body.appendChild(meta);
-          body.appendChild(desc);
-          top.appendChild(body);
-
-          const actions = document.createElement('div');
-          actions.className = 'flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5';
+          const btns = document.createElement('div');
+          btns.className = 'flex shrink-0 items-center gap-1.5';
 
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
           editBtn.className =
-            'cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-950';
+            'cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:border-slate-950';
           editBtn.textContent = 'Editar';
           editBtn.addEventListener('click', () => {
             editingProductId = prod.id;
@@ -1123,28 +1326,28 @@ import '../../styles/global.css';
             if (productFormHeading) productFormHeading.textContent = `Editando: ${prod.name}`;
             if (productSubmitBtn) productSubmitBtn.textContent = 'Actualizar producto';
             cancelProductEditBtn?.classList.remove('hidden');
-            productForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className =
-            'cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100';
-          delBtn.textContent = 'Eliminar';
+            'cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100';
+          delBtn.textContent = 'Borrar';
           delBtn.addEventListener('click', () => {
             saveProducts(getProducts().filter((p) => p.id !== prod.id));
-            renderProducts();
+            renderModalProducts();
           });
 
-          actions.appendChild(editBtn);
-          actions.appendChild(delBtn);
+          btns.appendChild(editBtn);
+          btns.appendChild(delBtn);
 
-          card.appendChild(top);
-          card.appendChild(actions);
-          productsListEl.appendChild(card);
+          item.appendChild(left);
+          item.appendChild(btns);
+          modalProductsList.appendChild(item);
         });
       }
 
+      // Configuración en modal
       function hydrateConfigForm() {
         const cfg = getConfig();
         currentLogoDataUrl = cfg.logoDataUrl || '';
@@ -1162,7 +1365,7 @@ import '../../styles/global.css';
         const uploadedLogo = await readFileAsDataUrl(cfgLogoInput?.files?.[0]);
         if (uploadedLogo) currentLogoDataUrl = uploadedLogo;
 
-        const nextConfig: StoreConfigData = {
+        saveConfig({
           storeName: cfgStoreNameInput?.value.trim() || titleFromSlug(activeSlug),
           logoDataUrl: currentLogoDataUrl,
           paymentMethods: {
@@ -1175,43 +1378,183 @@ import '../../styles/global.css';
             perKmFee: Math.max(0, Number(shipPerKmInput?.value ?? 0.45) || 0),
             fallbackFee: Math.max(0, Number(shipFallbackInput?.value ?? 2.5) || 0),
           },
-        };
+        });
 
-        saveConfig(nextConfig);
         syncHeader();
-        configSavedMsg?.classList.remove('hidden');
-        setTimeout(() => configSavedMsg?.classList.add('hidden'), 2500);
+        toggleModal(configModal, false);
       });
+
+      // Pedidos de la sucursal activa
+      function nextOrderStatus(current: string): string {
+        const idx = ORDER_STATUSES.indexOf(current as (typeof ORDER_STATUSES)[number]);
+        if (idx === -1) return ORDER_STATUSES[0];
+        return ORDER_STATUSES[(idx + 1) % ORDER_STATUSES.length];
+      }
+
+      function updateOrderStatus(orderId: string, newStatus: string) {
+        const updated = getOrders().map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
+        saveOrders(updated);
+        renderOrders();
+      }
+
+      function deleteOrder(orderId: string) {
+        const filtered = getOrders().filter((o) => o.id !== orderId);
+        saveOrders(filtered);
+        renderOrders();
+      }
+
+      function openOrderDetailModal(order: OrderRowItem, indexNumber: string) {
+        activeOrderId = order.id;
+        if (orderDetailCodeEl) orderDetailCodeEl.textContent = `Pedido #${indexNumber}`;
+        if (orderDetailCustomerEl) orderDetailCustomerEl.textContent = order.customer;
+        if (orderDetailPhoneEl) {
+          orderDetailPhoneEl.textContent = order.customerPhone?.trim() || 'No registrado';
+        }
+        if (orderDetailStatusSelect) {
+          orderDetailStatusSelect.value = ORDER_STATUSES.includes(
+            order.status as (typeof ORDER_STATUSES)[number]
+          )
+            ? order.status
+            : 'Pendiente';
+        }
+        if (orderDetailPaymentEl) orderDetailPaymentEl.textContent = order.payment;
+        if (orderDetailDispatchEl) orderDetailDispatchEl.textContent = order.dispatch;
+        if (orderDetailTotalEl) orderDetailTotalEl.textContent = order.total;
+
+        toggleModal(orderDetailModal, true);
+      }
+
+      closeOrderDetailBtn?.addEventListener('click', () => toggleModal(orderDetailModal, false));
+      orderDetailModal?.addEventListener('click', (e) => {
+        if (e.target === orderDetailModal) toggleModal(orderDetailModal, false);
+      });
+
+      saveOrderStatusBtn?.addEventListener('click', () => {
+        if (!activeOrderId || !orderDetailStatusSelect) return;
+        updateOrderStatus(activeOrderId, orderDetailStatusSelect.value);
+        toggleModal(orderDetailModal, false);
+      });
+
+      deleteOrderBtn?.addEventListener('click', () => {
+        if (!activeOrderId) return;
+        deleteOrder(activeOrderId);
+        toggleModal(orderDetailModal, false);
+      });
+
+      mainOrderStatusFilter?.addEventListener('change', () => {
+        selectedStatusFilter = mainOrderStatusFilter.value;
+        renderOrders();
+      });
+
+      function renderOrders() {
+        if (!mainOrdersRows) return;
+        mainOrdersRows.innerHTML = '';
+
+        const activeBranch = getActiveBranch();
+        if (!activeBranch) {
+          if (ordersBranchCaption) {
+            ordersBranchCaption.textContent = 'Crea o selecciona una sucursal para ver sus pedidos.';
+          }
+          const empty = document.createElement('p');
+          empty.className =
+            'rounded-2xl border border-dashed border-slate-200 px-4 py-7 text-center text-xs text-slate-400 sm:text-sm';
+          empty.textContent = 'No hay sucursal seleccionada.';
+          mainOrdersRows.appendChild(empty);
+          return;
+        }
+
+        if (ordersBranchCaption) {
+          ordersBranchCaption.textContent = `${activeBranch.name} · WhatsApp ${activeBranch.whatsapp}`;
+        }
+
+        const branchDigits = normalizePhone(activeBranch.whatsapp);
+        const branchOrders = getOrders().filter(
+          (o) =>
+            o.source === 'whatsapp' &&
+            branchDigits !== '' &&
+            normalizePhone(o.branchWhatsapp) === branchDigits
+        );
+
+        const visible =
+          selectedStatusFilter === 'Todos'
+            ? branchOrders
+            : branchOrders.filter((o) => o.status === selectedStatusFilter);
+
+        if (visible.length === 0) {
+          const empty = document.createElement('p');
+          empty.className =
+            'rounded-2xl border border-dashed border-slate-200 px-4 py-7 text-center text-xs text-slate-400 sm:text-sm';
+          empty.textContent =
+            branchOrders.length === 0
+              ? `Aún no hay pedidos para ${activeBranch.name}.`
+              : `Sin pedidos en estado "${selectedStatusFilter}".`;
+          mainOrdersRows.appendChild(empty);
+          return;
+        }
+
+        visible.forEach((order, index) => {
+          const row = document.createElement('div');
+          row.className =
+            'grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-500 bg-white px-4 py-3 text-center text-xs font-medium text-slate-800 shadow-[0_3px_4px_-2px_rgba(15,23,42,0.25)] transition hover:border-slate-950 sm:min-h-16 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-sm';
+
+          const displayNumber = String(index + 1).padStart(2, '0');
+          row.addEventListener('click', () => openOrderDetailModal(order, displayNumber));
+
+          const numCell = document.createElement('span');
+          numCell.className = 'truncate font-mono text-xs text-slate-500';
+          numCell.textContent = displayNumber;
+
+          const customerCell = document.createElement('span');
+          customerCell.className = 'truncate font-semibold text-slate-950';
+          customerCell.textContent = order.customer;
+
+          const statusBtn = document.createElement('button');
+          statusBtn.type = 'button';
+          statusBtn.title = 'Clic para cambiar estado';
+          statusBtn.className =
+            'mx-auto max-w-full cursor-pointer truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-900 transition hover:bg-slate-200';
+          statusBtn.textContent = order.status;
+          statusBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            updateOrderStatus(order.id, nextOrderStatus(order.status));
+          });
+
+          const paymentCell = document.createElement('span');
+          paymentCell.className = 'truncate';
+          paymentCell.textContent = order.payment;
+
+          const totalCell = document.createElement('span');
+          totalCell.className = 'truncate font-bold text-slate-950';
+          totalCell.textContent = order.total;
+
+          const dispatchCell = document.createElement('span');
+          dispatchCell.className = 'truncate';
+          dispatchCell.textContent = order.dispatch;
+
+          row.appendChild(numCell);
+          row.appendChild(customerCell);
+          row.appendChild(statusBtn);
+          row.appendChild(paymentCell);
+          row.appendChild(totalCell);
+          row.appendChild(dispatchCell);
+
+          mainOrdersRows.appendChild(row);
+        });
+      }
 
       function syncHeader() {
         const cfg = getConfig();
         if (storeHeading) storeHeading.textContent = cfg.storeName;
-        if (storeSlugLabel) storeSlugLabel.textContent = `Slug: ${activeSlug}`;
-        if (storeSlugInput) storeSlugInput.value = activeSlug;
+        if (storeSlugLabel) storeSlugLabel.textContent = `Tienda: ${activeSlug}`;
         if (viewPublicStoreLink) {
           viewPublicStoreLink.href = `/tienda/${encodeURIComponent(activeSlug)}`;
         }
         window.localStorage.setItem(ACTIVE_STORE_KEY, activeSlug);
       }
 
-      loadStoreSlugBtn?.addEventListener('click', () => {
-        const nextSlug = slugify(storeSlugInput?.value || activeSlug);
-        activeSlug = nextSlug;
-        const url = new URL(window.location.href);
-        url.searchParams.set('tienda', activeSlug);
-        window.history.replaceState({}, '', url.toString());
-        resetBranchForm();
-        resetProductForm();
-        syncHeader();
-        hydrateConfigForm();
-        renderBranches();
-        renderProducts();
-      });
-
       syncHeader();
-      hydrateConfigForm();
-      renderBranches();
-      renderProducts();
+      renderMainBranches();
+      renderOrders();
     </script>
   </body>
 </html>
