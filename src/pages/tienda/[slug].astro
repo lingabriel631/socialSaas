@@ -694,7 +694,22 @@ const { slug } = Astro.params;
 
       const storeInfo = readStoreInfo(storeSlug);
       const branches = readBranches(storeSlug);
-      let selectedBranchId = readSelectedBranchId(storeSlug);
+
+      // Priorizar ?sucursal= en la URL si corresponde a una sucursal de esta tienda
+      const urlParams = new URLSearchParams(window.location.search);
+      const requestedBranchId = urlParams.get('sucursal')?.trim() ?? '';
+      const matchedBranch = requestedBranchId
+        ? branches.find((b) => b.id === requestedBranchId)
+        : undefined;
+
+      let selectedBranchId = matchedBranch
+        ? matchedBranch.id
+        : readSelectedBranchId(storeSlug);
+
+      if (matchedBranch) {
+        saveSelectedBranchId(storeSlug, matchedBranch.id);
+      }
+
       const allProducts = readCatalogProducts(storeSlug);
       const CATEGORIES = getDynamicCategories(allProducts);
 

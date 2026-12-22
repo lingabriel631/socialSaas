@@ -2140,6 +2140,14 @@ import '../../styles/global.css';
           chooseBtn.textContent = isSelected ? 'Sucursal seleccionada' : 'Seleccionar sucursal';
           chooseBtn.addEventListener('click', () => selectBranch(branch.id));
 
+          const openPanelLink = document.createElement('a');
+          openPanelLink.href = `/admin/sucursal?tienda=${encodeURIComponent(activeSlug)}&id=${encodeURIComponent(branch.id)}`;
+          openPanelLink.className =
+            'flex h-9 w-full items-center justify-center rounded-xl bg-slate-900 px-3 text-xs font-bold text-white transition hover:bg-slate-800';
+          openPanelLink.textContent = 'Abrir panel de sucursal';
+
+          actionsCol.appendChild(openPanelLink);
+
           actionsCol.appendChild(editBranchBtn);
           actionsCol.appendChild(chooseBtn);
 
