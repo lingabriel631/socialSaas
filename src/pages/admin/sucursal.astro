@@ -33,10 +33,16 @@ import '../../styles/global.css';
 
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <p id="branch-store-label" class="text-xs font-bold tracking-wider text-slate-400 uppercase">
+            <p
+              id="branch-store-label"
+              class="text-xs font-bold tracking-wider text-slate-400 uppercase"
+            >
               Sucursal
             </p>
-            <h1 id="branch-title-heading" class="mt-0.5 text-2xl font-extrabold text-slate-950 sm:text-3xl">
+            <h1
+              id="branch-title-heading"
+              class="mt-0.5 text-2xl font-extrabold text-slate-950 sm:text-3xl"
+            >
               Cargando sucursal...
             </h1>
             <p id="branch-meta-label" class="mt-1 text-xs font-medium text-slate-500 sm:text-sm"></p>
@@ -90,6 +96,37 @@ import '../../styles/global.css';
         id="branch-orders-main"
         class="mt-8 rounded-3xl border border-slate-300/80 bg-white px-4 py-6 sm:px-8 sm:py-8"
       >
+        <!-- Métricas rápidas y filtros por estado -->
+        <div class="mb-6 flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <span class="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-800">
+              Total: <strong id="metric-total-orders">0</strong>
+            </span>
+            <span class="rounded-xl bg-amber-50 px-3 py-1.5 font-bold text-amber-800">
+              Pendientes: <strong id="metric-pending-orders">0</strong>
+            </span>
+            <span class="rounded-xl bg-emerald-50 px-3 py-1.5 font-bold text-emerald-800">
+              Monto: <strong id="metric-total-amount">$0.00</strong>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="status-filter-select" class="text-xs font-bold text-slate-500">
+              Filtrar:
+            </label>
+            <select
+              id="status-filter-select"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-950 focus:outline-none"
+            >
+              <option value="Todos">Todos los estados</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En preparación">En preparación</option>
+              <option value="Listo">Listo</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+        </div>
+
         <div
           class="grid grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 px-4 text-center text-sm font-normal text-slate-400 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-lg"
         >
@@ -138,7 +175,18 @@ import '../../styles/global.css';
 
           <div class="flex items-center justify-between border-b border-slate-100 pb-2">
             <span class="text-slate-500">Teléfono del cliente</span>
-            <span id="order-detail-phone" class="font-mono font-bold text-slate-900"></span>
+            <div class="flex items-center gap-2">
+              <span id="order-detail-phone" class="font-mono font-bold text-slate-900"></span>
+              <a
+                id="order-detail-wa-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hidden rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-900 transition hover:bg-slate-200"
+              >
+                WhatsApp
+              </a>
+            </div>
           </div>
 
           <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -218,11 +266,18 @@ import '../../styles/global.css';
       const ORDER_STATUSES = ['Pendiente', 'En preparación', 'Listo', 'Entregado'] as const;
 
       const params = new URLSearchParams(window.location.search);
-      const storeSlug = params.get('tienda')?.trim() || window.localStorage.getItem('saas_active_store_slug') || 'costa-azul';
+      const storeSlug =
+        params.get('tienda')?.trim() ||
+        window.localStorage.getItem('saas_active_store_slug') ||
+        'costa-azul';
       const branchId = params.get('id')?.trim() || '';
 
-      const backToBusinessLink = document.getElementById('back-to-business-link') as HTMLAnchorElement | null;
-      const notFoundBackLink = document.getElementById('not-found-back-link') as HTMLAnchorElement | null;
+      const backToBusinessLink = document.getElementById(
+        'back-to-business-link'
+      ) as HTMLAnchorElement | null;
+      const notFoundBackLink = document.getElementById(
+        'not-found-back-link'
+      ) as HTMLAnchorElement | null;
       const branchStoreLabel = document.getElementById('branch-store-label');
       const branchTitleHeading = document.getElementById('branch-title-heading');
       const branchMetaLabel = document.getElementById('branch-meta-label');
@@ -232,6 +287,12 @@ import '../../styles/global.css';
 
       const branchNotFound = document.getElementById('branch-not-found');
       const branchOrdersMain = document.getElementById('branch-orders-main');
+      const metricTotalOrders = document.getElementById('metric-total-orders');
+      const metricPendingOrders = document.getElementById('metric-pending-orders');
+      const metricTotalAmount = document.getElementById('metric-total-amount');
+      const statusFilterSelect = document.getElementById(
+        'status-filter-select'
+      ) as HTMLSelectElement | null;
       const rowsContainer = document.getElementById('orders-rows');
 
       const orderDetailModal = document.getElementById('order-detail-modal');
@@ -239,6 +300,9 @@ import '../../styles/global.css';
       const orderDetailCodeEl = document.getElementById('order-detail-code');
       const orderDetailCustomerEl = document.getElementById('order-detail-customer');
       const orderDetailPhoneEl = document.getElementById('order-detail-phone');
+      const orderDetailWaLink = document.getElementById(
+        'order-detail-wa-link'
+      ) as HTMLAnchorElement | null;
       const orderDetailStatusSelect = document.getElementById(
         'order-detail-status-select'
       ) as HTMLSelectElement | null;
@@ -254,6 +318,12 @@ import '../../styles/global.css';
 
       function normalizePhone(raw: string): string {
         return raw.replace(/[^0-9]/g, '');
+      }
+
+      function parseAmount(totalStr: string): number {
+        const cleaned = totalStr.replace(/[^0-9.]/g, '');
+        const val = Number(cleaned);
+        return Number.isNaN(val) ? 0 : val;
       }
 
       function readStoreName(): string {
@@ -308,6 +378,12 @@ import '../../styles/global.css';
       const activeBranch = branches.find((b) => b.id === branchId);
       let allOrders: OrderRowItem[] = loadAllOrders();
       let activeOrderId: string | null = null;
+      let selectedStatusFilter = 'Todos';
+
+      statusFilterSelect?.addEventListener('change', () => {
+        selectedStatusFilter = statusFilterSelect.value;
+        renderOrderRows();
+      });
 
       if (!activeBranch) {
         branchNotFound?.classList.remove('hidden');
@@ -340,7 +416,11 @@ import '../../styles/global.css';
 
         shareBranchWaBtn?.addEventListener('click', () => {
           const msg = `Hola, te comparto el menú de ${storeName} (${activeBranch.name}) para que hagas tu pedido:\n${publicUrl}`;
-          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+          window.open(
+            `https://wa.me/?text=${encodeURIComponent(msg)}`,
+            '_blank',
+            'noopener,noreferrer'
+          );
         });
 
         renderOrderRows();
@@ -368,9 +448,25 @@ import '../../styles/global.css';
         activeOrderId = order.id;
         if (orderDetailCodeEl) orderDetailCodeEl.textContent = `Pedido #${indexNumber}`;
         if (orderDetailCustomerEl) orderDetailCustomerEl.textContent = order.customer;
+
+        const cleanPhone = order.customerPhone?.trim() || '';
+        const phoneDigits = normalizePhone(cleanPhone);
         if (orderDetailPhoneEl) {
-          orderDetailPhoneEl.textContent = order.customerPhone?.trim() || 'No registrado';
+          orderDetailPhoneEl.textContent = cleanPhone || 'No registrado';
         }
+        if (orderDetailWaLink) {
+          if (phoneDigits) {
+            const greeting = encodeURIComponent(
+              `Hola ${order.customer}, te escribimos de ${storeName} (${activeBranch?.name ?? 'Sucursal'}) sobre tu pedido.`
+            );
+            orderDetailWaLink.href = `https://wa.me/${encodeURIComponent(phoneDigits)}?text=${greeting}`;
+            orderDetailWaLink.classList.remove('hidden');
+          } else {
+            orderDetailWaLink.href = '#';
+            orderDetailWaLink.classList.add('hidden');
+          }
+        }
+
         if (orderDetailStatusSelect) {
           orderDetailStatusSelect.value = ORDER_STATUSES.includes(
             order.status as (typeof ORDER_STATUSES)[number]
@@ -421,16 +517,31 @@ import '../../styles/global.css';
             normalizePhone(order.branchWhatsapp) === branchPhoneDigits
         );
 
-        if (branchOrders.length === 0) {
+        const pendingCount = branchOrders.filter((o) => o.status === 'Pendiente').length;
+        const totalSum = branchOrders.reduce((acc, o) => acc + parseAmount(o.total), 0);
+
+        if (metricTotalOrders) metricTotalOrders.textContent = String(branchOrders.length);
+        if (metricPendingOrders) metricPendingOrders.textContent = String(pendingCount);
+        if (metricTotalAmount) metricTotalAmount.textContent = `$${totalSum.toFixed(2)}`;
+
+        const visibleOrders =
+          selectedStatusFilter === 'Todos'
+            ? branchOrders
+            : branchOrders.filter((o) => o.status === selectedStatusFilter);
+
+        if (visibleOrders.length === 0) {
           const empty = document.createElement('p');
           empty.className =
             'rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400 sm:text-sm';
-          empty.textContent = `Aún no hay pedidos para ${activeBranch.name} (${activeBranch.whatsapp}).`;
+          empty.textContent =
+            branchOrders.length === 0
+              ? `Aún no hay pedidos para ${activeBranch.name} (${activeBranch.whatsapp}).`
+              : `No hay pedidos con estado "${selectedStatusFilter}".`;
           rowsContainer.appendChild(empty);
           return;
         }
 
-        branchOrders.forEach((order, index) => {
+        visibleOrders.forEach((order, index) => {
           const row = document.createElement('div');
           row.className =
             'grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-500 bg-white px-4 py-3 text-center text-xs font-medium text-slate-800 shadow-[0_3px_4px_-2px_rgba(15,23,42,0.25)] transition hover:border-slate-950 sm:min-h-16 sm:grid-cols-[3rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-6 sm:text-sm';
