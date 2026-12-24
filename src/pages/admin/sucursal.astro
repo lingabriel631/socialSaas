@@ -11,7 +11,7 @@ import '../../styles/global.css';
   </head>
   <body class="min-h-dvh bg-white text-slate-900 antialiased selection:bg-slate-200">
     <div class="mx-auto w-full max-w-5xl px-6 py-8 sm:px-10 sm:py-10">
-      <!-- Encabezado con navegación subordinada -->
+      <!-- Encabezado subordinado -->
       <header class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <a
@@ -76,7 +76,7 @@ import '../../styles/global.css';
         </div>
       </header>
 
-      <!-- Estado si no se encuentra la sucursal -->
+      <!-- Estado si no existe la sucursal -->
       <div
         id="branch-not-found"
         class="mt-8 hidden rounded-3xl border border-rose-200 bg-rose-50 px-6 py-10 text-center"
@@ -91,34 +91,33 @@ import '../../styles/global.css';
         </a>
       </div>
 
-      <!-- Contenedor operativo de pedidos de la sucursal -->
+      <!-- Panel operativo de pedidos de la sucursal -->
       <main
         id="branch-orders-main"
         class="mt-8 rounded-3xl border border-slate-300/80 bg-white px-4 py-6 sm:px-8 sm:py-8"
       >
-        <!-- Métricas rápidas y filtros por estado -->
         <div class="mb-6 flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
             <span class="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-800">
-              Total: <strong id="metric-total-orders">0</strong>
+              Pedidos: <strong id="metric-total-orders">0</strong>
             </span>
             <span class="rounded-xl bg-amber-50 px-3 py-1.5 font-bold text-amber-800">
               Pendientes: <strong id="metric-pending-orders">0</strong>
             </span>
             <span class="rounded-xl bg-emerald-50 px-3 py-1.5 font-bold text-emerald-800">
-              Monto: <strong id="metric-total-amount">$0.00</strong>
+              Total: <strong id="metric-total-amount">$0.00</strong>
             </span>
           </div>
 
           <div class="flex items-center gap-2">
             <label for="status-filter-select" class="text-xs font-bold text-slate-500">
-              Filtrar:
+              Estado:
             </label>
             <select
               id="status-filter-select"
               class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-950 focus:outline-none"
             >
-              <option value="Todos">Todos los estados</option>
+              <option value="Todos">Todos</option>
               <option value="Pendiente">Pendiente</option>
               <option value="En preparación">En preparación</option>
               <option value="Listo">Listo</option>
@@ -224,7 +223,7 @@ import '../../styles/global.css';
             type="button"
             class="cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
           >
-            Eliminar pedido
+            Eliminar
           </button>
 
           <button
