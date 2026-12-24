@@ -408,7 +408,7 @@ import '../../styles/global.css';
 
           <div class="sm:col-span-2">
             <label for="product-variations-input" class="block text-xs font-bold text-slate-800">
-              Variación simple (opcional: Grupo | op1:+0.00, op2:+1.50)
+              Variaciones (Grupo | op1:+0.00, op2:+1.50)
             </label>
             <input
               id="product-variations-input"
@@ -672,19 +672,6 @@ import '../../styles/global.css';
         facadePhotoDataUrl?: string;
       }
 
-      interface ProductVariationOption {
-        id: string;
-        label: string;
-        priceDelta: number;
-      }
-
-      interface ProductVariationGroup {
-        id: string;
-        name: string;
-        type: 'single' | 'multiple';
-        options: ProductVariationOption[];
-      }
-
       interface StorefrontProduct {
         id: string;
         name: string;
@@ -693,7 +680,7 @@ import '../../styles/global.css';
         photoDataUrl: string;
         category: string;
         isPromo?: boolean;
-        variationGroups?: ProductVariationGroup[];
+        variationsRaw?: string;
       }
 
       interface StoreConfigData {
@@ -855,16 +842,6 @@ import '../../styles/global.css';
         return raw.replace(/[^0-9]/g, '');
       }
 
-      function slugify(text: string): string {
-        return (
-          text
-            .toLowerCase()
-            .trim()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '') || 'costa-azul'
-        );
-      }
-
       function titleFromSlug(slug: string): string {
         return slug
           .split('-')
@@ -998,41 +975,6 @@ import '../../styles/global.css';
 
       function saveOrders(items: OrderRowItem[]) {
         window.localStorage.setItem(`saas_orders_${activeSlug}`, JSON.stringify(items));
-      }
-
-      function parseSimpleVariation(raw: string): ProductVariationGroup[] {
-        const trimmed = raw.trim();
-        if (!trimmed) return [];
-        const [groupPart, optionsPart] = trimmed.split('|');
-        const groupName = (groupPart || 'Variación').trim();
-        if (!optionsPart) return [];
-
-        const options: ProductVariationOption[] = optionsPart
-          .split(',')
-          .map((piece, idx) => {
-            const [labelRaw, deltaRaw] = piece.split(':');
-            const label = (labelRaw || '').trim();
-            if (!label) return null;
-            const delta = Number((deltaRaw || '0').replace(/[^0-9.-]/g, ''));
-            return {
-              id: `opt-${idx}-${slugify(label)}`,
-              label,
-              priceDelta: Number.isNaN(delta) ? 0 : delta,
-            };
-          })
-          .filter((o): o is ProductVariationOption => o !== null);
-
-        if (options.length === 0) return [];
-        return [{ id: `grp-${slugify(groupName)}`, name: groupName, type: 'single', options }];
-      }
-
-      function formatVariationSummary(groups?: ProductVariationGroup[]): string {
-        if (!groups || groups.length === 0) return '';
-        const first = groups[0];
-        const optsText = first.options
-          .map((o) => (o.priceDelta > 0 ? `${o.label}:+${o.priceDelta}` : `${o.label}:+0`))
-          .join(', ');
-        return `${first.name} | ${optsText}`;
       }
 
       // Abrir / cerrar modales principales
@@ -1239,7 +1181,7 @@ import '../../styles/global.css';
         });
       }
 
-      // Modal crear/editar producto
+      // Modal crear/editar producto (variaciones simples en texto)
       function resetProductForm() {
         editingProductId = null;
         productForm?.reset();
@@ -1278,7 +1220,7 @@ import '../../styles/global.css';
           category,
           photoDataUrl: uploadedPhoto || currentEditing?.photoDataUrl || '',
           isPromo: Boolean(productPromoCheckbox?.checked),
-          variationGroups: parseSimpleVariation(productVariationsInput?.value ?? ''),
+          variationsRaw: productVariationsInput?.value.trim() || '',
         };
 
         const nextList = editingProductId
@@ -1323,6 +1265,13 @@ import '../../styles/global.css';
           left.appendChild(pName);
           left.appendChild(pMeta);
 
+          if (prod.variationsRaw) {
+            const pVars = document.createElement('p');
+            pVars.className = 'truncate text-[10px] text-slate-500';
+            pVars.textContent = prod.variationsRaw;
+            left.appendChild(pVars);
+          }
+
           const btns = document.createElement('div');
           btns.className = 'flex shrink-0 items-center gap-1.5';
 
@@ -1337,9 +1286,7 @@ import '../../styles/global.css';
             if (productPriceInput) productPriceInput.value = String(prod.price);
             if (productCategoryInput) productCategoryInput.value = prod.category;
             if (productDescInput) productDescInput.value = prod.description;
-            if (productVariationsInput) {
-              productVariationsInput.value = formatVariationSummary(prod.variationGroups);
-            }
+            if (productVariationsInput) productVariationsInput.value = prod.variationsRaw ?? '';
             if (productPromoCheckbox) productPromoCheckbox.checked = Boolean(prod.isPromo);
             if (productFormHeading) productFormHeading.textContent = `Editando: ${prod.name}`;
             if (productSubmitBtn) productSubmitBtn.textContent = 'Actualizar producto';
